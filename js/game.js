@@ -2477,18 +2477,19 @@
   // 炭素の骨格を、薄く重ねる。2 手目のあとのいかだ（板 11 枚）と同じつながり：
   // 肩の炭素が、頭・残った腕・胸の 3 つとつながる第三級カチオン。胸には、もとのカチオン（第二級）の跡を薄い輪で残す
   function raftManBones(g, W, H) {
-    const P = { head: [44, 96], sh: [82, 96], arm: [103, 71], chest: [102, 96], belly: [114, 96], hip: [126, 96], k1: [166, 81], f1: [206, 79], k2: [166, 99.5], f2: [206, 99], br: [166, 167] };
+    const P = { head: [44, 96], sh: [82, 96], arm: [103, 71], chest: [102.5, 96], belly: [117, 96], hip: [131, 96], k1: [166, 81], f1: [206, 79], k2: [166, 99.5], f2: [206, 99], br: [166, 167] };
     g.save(); g.scale(W / 320, H / 200); g.translate(0, -12); g.lineCap = 'round';
     const path = (...q) => { g.beginPath(); g.moveTo(...q[0]); q.slice(1).forEach(c => g.lineTo(...c)); g.stroke(); };
     const bond = (a, b, w, col) => { g.lineWidth = w + 1.4; g.strokeStyle = 'rgba(6, 12, 28, .4)'; path(P[a], P[b]); g.lineWidth = w; g.strokeStyle = col; path(P[a], P[b]); };
     for (const [a, b] of [['chest', 'belly'], ['belly', 'hip'], ['hip', 'k1'], ['k1', 'f1'], ['hip', 'k2'], ['k2', 'f2'], ['chest', 'br']]) bond(a, b, 1.1, 'rgba(255, 255, 255, .55)');
     for (const b of ['head', 'arm', 'chest']) bond('sh', b, 2, 'rgba(140, 215, 255, .95)');                      // 第三級の 3 本
-    for (const [k, [x, y]] of Object.entries(P)) if (k !== 'sh' && k !== 'chest') { g.beginPath(); g.arc(x, y, 1.9, 0, Math.PI * 2); g.fillStyle = 'rgba(255, 255, 255, .75)'; g.fill(); }
-    const plus = ([x, y], q) => { path([x - q, y], [x + q, y]); path([x, y - q], [x, y + q]); };
-    // もとのカチオン
-    g.beginPath(); g.arc(...P.chest, 4.4, 0, Math.PI * 2); g.fillStyle = 'rgba(30, 60, 120, .75)'; g.fill(); g.strokeStyle = 'rgba(190, 225, 255, .75)'; g.lineWidth = .9; g.setLineDash([1.8, 1.8]); g.stroke(); g.setLineDash([]); plus(P.chest, 1.9);
+    // 原子の名前。水素の数は、4 から結合の数（カチオンはさらに 1）を引いたもの。全体で C₁₁H₂₃⁺
+    const text = (t, x, y, size, col) => { g.font = `bold ${size}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = 'rgba(6, 12, 28, .9)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+    for (const [k, t] of [['head', 'CH₃'], ['arm', 'CH₃'], ['belly', 'CH₂'], ['hip', 'CH'], ['k1', 'CH₂'], ['f1', 'CH₃'], ['k2', 'CH₂'], ['f2', 'CH₃'], ['br', 'CH₃']]) text(t, ...P[k], ['belly', 'hip'].includes(k) ? 6 : 7, '#fff');
+    // もとのカチオン（いまは CH）
+    g.beginPath(); g.arc(...P.chest, 5.6, 0, Math.PI * 2); g.fillStyle = 'rgba(30, 60, 120, .8)'; g.fill(); g.strokeStyle = 'rgba(190, 225, 255, .8)'; g.lineWidth = .9; g.setLineDash([2, 1.9]); g.stroke(); g.setLineDash([]); text('CH', P.chest[0], P.chest[1] + .3, 6, '#dcefff');
     // いまのカチオン
-    g.beginPath(); g.arc(...P.sh, 5.6, 0, Math.PI * 2); g.fillStyle = 'rgba(20, 90, 225, .95)'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 1.6; plus(P.sh, 2.9);
+    g.beginPath(); g.arc(...P.sh, 7, 0, Math.PI * 2); g.fillStyle = 'rgba(20, 90, 225, .97)'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = '#fff'; g.stroke(); text('C⁺', P.sh[0] + .4, P.sh[1] + .3, 9, '#fff');
     // 腕の移った向き
     g.strokeStyle = g.fillStyle = 'rgba(200, 235, 255, .95)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(100, 142); g.quadraticCurveTo(114, 152, 127, 139); g.stroke();
     g.beginPath(); g.moveTo(131, 134.5); g.lineTo(129.4, 142); g.lineTo(123.8, 137); g.fill();
