@@ -492,8 +492,9 @@
         // 前庭：小瓶の種類を気にしなくてよければ、止まる渡し方がずっと多い（種類を見分ける意味がある）
         if (key === 'kuramae') {
           const B = { ...A, nodes: Object.fromEntries(Object.entries(A.nodes).map(([k, n]) => [k, { ...n, air: true }])), bht: A.bht + A.tempo, tempo: 0 };
-          let w2 = 0; const all2 = st => { for (const id of Object.keys(B.nodes)) { if (!CH.open(B, st, id) || !st.b) continue; const s2 = clone(st), r = CH.give(B, s2, id, 'b'); if (r.result) w2 += r.result === 'win'; else all2(s2); } };
-          all2(CH.init(B));
+          const memo = new Map(), all2 = st => { const k = [...st.red].sort() + '|' + st.ex + '|' + Object.keys(st.prot).sort(); if (memo.has(k)) return memo.get(k); let w = 0;
+            for (const id of Object.keys(B.nodes)) { if (!CH.open(B, st, id) || !st.b) continue; const s2 = clone(st), r = CH.give(B, s2, id, 'b'); w += r.result ? +(r.result === 'win') : all2(s2); } memo.set(k, w); return w; };
+          const w2 = all2(CH.init(B));
           if (w2 < wins * 3) bad.push(`小瓶の種類を気にしなくても ${w2} 通りしかない`);
         }
         // 相手は床の上に立ち、絵と言葉がある。はじまり以外は、入口から歩いて話しかけられる（テンポとトコの立つ場所を通らずに）
@@ -525,33 +526,34 @@
       const evAt = (x, y) => (m.events || []).some(e => e.x === x && e.y === y && (!e.when || e.when(f)));
       const crateWall = (x, y) => Sprites.SOLID.has(cell(x, y)) && cell(x, y) !== '氷' || evAt(x, y) || standAt.includes(x + ',' + y) || m.noCrate.some(p => p[0] === x && p[1] === y);
       const walkWall = (x, y) => Sprites.SOLID.has(cell(x, y)) || standAt.includes(x + ',' + y);
+      // マスを番号にして、押す回数の幅優先で探す（カーボの位置は、歩いて行ける範囲の代表のマスにまとめる）
+      const N = W * Hh, SUN = new Uint8Array(N), EAST = new Uint8Array(N), HOT = new Uint8Array(N), ICE = new Uint8Array(N), CW = new Uint8Array(N), WW = new Uint8Array(N);
+      for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0, c = cell(x, y);
+        SUN[i] = c === '陽'; EAST[i] = cell(x + 1, y) === 'T'; HOT[i] = SL.hot(m, x, y); ICE[i] = c === '氷'; CW[i] = crateWall(x, y); WW[i] = walkWall(x, y); }
       function solve(crates0, opt = {}) {
-        const P = (x, y) => y * W + x, X = i => i % W, Y = i => (i / W) | 0;
-        const sunny = (i, occ) => cell(X(i), Y(i)) === '陽' && !(cell(X(i) + 1, Y(i)) === 'T' || (!opt.noShade && occ.has(i + 1)));
-        const hot = i => SL.hot(m, X(i), Y(i));
-        const reach = (p, occ) => { const sn = new Set([p]), q = [p]; let mn = p;
-          for (let h = 0; h < q.length; h++) for (const d of [1, -1, W, -W]) { const n = q[h] + d; if (sn.has(n) || walkWall(X(n), Y(n)) || occ.has(n)) continue; sn.add(n); q.push(n); if (n < mn) mn = n; }
-          return { sn, mn }; };
-        const B0 = crates0.filter(c => c.k === 'B').map(c => P(c.x, c.y)).sort((a, b) => a - b), D0 = crates0.filter(c => c.k === 'D').map(c => P(c.x, c.y)).sort((a, b) => a - b);
-        const start = P(11, 2), key = (B, D, mn) => B.join() + '|' + D.join() + '|' + mn;
-        let fr = [[B0, D0, start]], depth = 0; const seen = new Set([key(B0, D0, reach(start, new Set([...B0, ...D0])).mn)]);
+        const DD = [1, -1, W, -W], occ = new Uint8Array(N), mark = new Int32Array(N), q = new Int32Array(N); let stamp = 0;
+        const put = (B, D, v) => { for (const i of B) occ[i] = v; for (const i of D) occ[i] = v; };
+        const reach = p => { stamp++; let h = 0, t = 1, mn = p; q[0] = p; mark[p] = stamp;
+          while (h < t) { const c = q[h++]; if (c < mn) mn = c; for (const d of DD) { const n = c + d; if (n < 0 || n >= N || mark[n] === stamp || WW[n] || occ[n]) continue; mark[n] = stamp; q[t++] = n; } } return mn; };
+        const breaks = i => HOT[i] || (SUN[i] && !(EAST[i] || (!opt.noShade && occ[i + 1])));
+        const pick = k => crates0.filter(c => c.k === k && !c.done).map(c => c.y * W + c.x).sort((a, b) => a - b);
+        const B0 = pick('B'), D0 = pick('D'), start = 2 * W + 11, key = (B, D, mn) => String.fromCharCode(...B, 999, ...D, 999, mn);
+        put(B0, D0, 1); const seen = new Set([key(B0, D0, reach(start))]); put(B0, D0, 0);
+        let fr = [[B0, D0, start]], depth = 0;
         while (fr.length) {
           const nf = [];
           for (const [B, D, p] of fr) {
             if (!B.length) return depth;
-            const occ = new Set([...B, ...D]), { sn } = reach(p, occ);
-            for (const [arr, isB] of [[B, true], [D, false]]) for (const c of arr) for (const d of [1, -1, W, -W]) {
-              const t = c + d;
-              if (!sn.has(c - d) || occ.has(t) || crateWall(X(t), Y(t))) continue;
-              const ice = cell(X(t), Y(t)) === '氷';
-              if (ice && !isB) continue;
-              const nB = isB ? (ice ? B.filter(i => i !== c) : B.map(i => i === c ? t : i).sort((a, b) => a - b)) : B;
-              const nD = isB ? D : D.map(i => i === c ? t : i).sort((a, b) => a - b);
-              const o2 = new Set([...nB, ...nD]);
-              if (nB.some(i => hot(i) || sunny(i, o2))) continue;
-              const k = key(nB, nD, reach(c, o2).mn);
-              if (seen.has(k)) continue;
-              seen.add(k); nf.push([nB, nD, c]);
+            put(B, D, 1); reach(p);
+            const mv = [];
+            for (const [arr, isB] of [[B, true], [D, false]]) for (const c of arr) for (const d of DD) { const t = c + d; if (mark[c - d] === stamp && !occ[t] && !CW[t] && (isB || !ICE[t])) mv.push([c, t, isB]); }
+            put(B, D, 0);
+            for (const [c, t, isB] of mv) {
+              const mvd = a => a.map(i => i === c ? t : i).sort((a, b) => a - b);
+              const nB = !isB ? B : ICE[t] ? B.filter(i => i !== c) : mvd(B), nD = isB ? D : mvd(D);
+              put(nB, nD, 1); const bad = nB.some(breaks), mn = bad ? 0 : reach(c); put(nB, nD, 0);
+              if (bad) continue;
+              const k = key(nB, nD, mn); if (!seen.has(k)) { seen.add(k); nf.push([nB, nD, c]); }
             }
             if (seen.size > 2.5e6) return 'capped';
           }
@@ -566,6 +568,8 @@
       const cr = SL.init(), n = solve(cr);
       if (n === null || n === 'capped') bad.push('割らずに全部入れられない');
       else if (n < 35) bad.push(`簡単すぎる（${n} 回押せば終わる）`);
+      // 何箱か氷室に入れてから、やり直しで戻しても解ける
+      for (const gone of [[0], [1], [2], [0, 1], [0, 2], [1, 2]]) { const r = solve(cr.map((c, i) => ({ ...c, done: gone.includes(i) }))); if (typeof r !== 'number') bad.push(`箱 ${gone.map(i => i + 1).join('・')} を入れたあとにやり直すと解けない`); }
       if (solve(cr.filter(c => c.k === 'B')) !== null) bad.push('青い札の箱がなくても解ける');
       if (solve(cr, { noShade: true }) !== null) bad.push('木箱が影を落とさなくても解ける（日よけにする意味がない）');
       // ゲームの決まり（SLOPE.sunny・breaks）と、ここでの決まりが同じ

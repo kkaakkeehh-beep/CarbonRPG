@@ -44,6 +44,8 @@ const Maps = (() => {
   const atNight = (f, t, ...at) => f.night ? G(t, ...at) : G(`${t}（宿で夜まで休む）`, INN);
   const atDay = (f, t, ...at) => f.night ? G(`${t}（宿で朝まで休む）`, INN) : G(t, ...at);
   // here: いまいるマップ。第 3 章のあいだに港や村へ戻ったときは、船で王国へ戻るよう案内する
+  // 坂を離れて村へ戻ったときの、坂までの道
+  const TO_SLOPE = [['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['kuramae', 8, 1], ['kura', 0, 4]];
   function goalOf(f, here) {
     if (!f.started) return null;
     if (here && f.ch3 && !f.c3_boss && MAPS[here] && MAPS[here].ch !== 3) return G('グリニャの船で、王国へ戻る', ['port', 12, 15]);
@@ -120,12 +122,12 @@ const Maps = (() => {
       if (!f.c6_tempo) return G('研究所へ戻って、教授に知らせる', ['town', 5, 11], ['lab', 5, 3]);
       if (!f.c6_toko) return G('村の南の薬草屋へ', ['town', 15, 11]);
       if (!f.c6_lane) return G('村の西の、油の小道で連鎖を止める', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 8, 4]);
-      if (!f.c6_chika) return G(here === 'chika' ? '地下の油蔵の、樽の重合を止める' : '小道の奥から、地下の油蔵へ', ['lane', 0, 5], ['chika', 5, 2]);
-      if (!f.c6_kuramae) return G('油倉の前庭の樽を止める', ['chika', 0, 3], ['kuramae', 8, 3]);
+      if (!f.c6_chika) return G(here === 'chika' ? '地下の油蔵の、樽の重合を止める' : '小道の奥から、地下の油蔵へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['chika', 5, 2]);
+      if (!f.c6_kuramae) return G('油倉の前庭の樽を止める', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['chika', 0, 3], ['kuramae', 8, 3]);
       if (!f.c6_night) return G('研究所のベッドで、夜まで休む', ['kuramae', 16, 2], ['nomichi', 15, 4], ['town', 5, 11], ['lab', 9, 1]);
       if (!f.c6_peruo1) return G('夜の油倉へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['kuramae', 8, 1], ['kura', 2, 4]);
-      if (!f.c6_boxes) return G('白い札の木箱を、坂の下の氷室へ運ぶ', ['slope', 4, 10], ['slope', 5, 10]);
-      return G('風車小屋の上へ', ['slope', 5, 0], ['slope', 6, 0], ['fusha', 4, 2]);
+      if (!f.c6_boxes) return G('白い札の木箱を、坂の下の氷室へ運ぶ', ...TO_SLOPE, ['slope', 4, 10], ['slope', 5, 10]);
+      return G('風車小屋の上へ', ...TO_SLOPE, ['slope', 5, 0], ['slope', 6, 0], ['fusha', 4, 2]);
     }
     return null;
   }
@@ -1650,8 +1652,8 @@ const Maps = (() => {
         { x: 5, y: 0, on: 'step', when: f => f.c6_boxes, warp: { map: 'fusha', x: 4, y: 5, dir: 'up' } },
         { x: 6, y: 0, on: 'step', when: f => f.c6_boxes, warp: { map: 'fusha', x: 5, y: 5, dir: 'up' } },
       ],
-      // テンポとトコは、坂の入口に立つ。2 人のあいだ（11, 2）には、木箱を押せない（話しかけられなくなり、出口もふさがるので）
-      noCrate: [[11, 2]],
+      // テンポとトコは、坂の入口に立つ。2 人のあいだと、その手前には、木箱を押せない（話しかけられなくなり、出口もふさがるので）
+      noCrate: [[10, 2], [11, 2]],
       stand: { tempo: [11, 1], toko: [11, 3] },
     },
     fusha: {

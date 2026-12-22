@@ -62,6 +62,9 @@
     // 問題の ID が変わったときに、ノートや出題の記録に残った古い ID を消す（練習で読み込めず止まらないように）
     const ids = new Set(Questions.LIST.map(q => q.id));
     for (const book of [s.notebook, s.used]) for (const id of Object.keys(book)) if (!ids.has(id)) delete book[id];
+    // ボスに勝ったあと、クリア画面が出る前に閉じたセーブ：クリアの印がないと、次の章が始まらない
+    if (s.flags.boss) s.flags.clear = true;
+    for (let n = 2; n <= 6; n++) if (s.flags[`c${n}_boss`]) s.flags[`clear${n}`] = true;
     fixDistrict(s);
     unstick(s);
     return s;
@@ -631,6 +634,7 @@
       ${S.party.length ? `<p class="small">${heroFormula(S.party)}</p><ul class="mlist">${party}</ul>` : ''}
       <h3>${T('どうぐ')}</h3><ul class="mlist">${items}</ul>
       <div class="center">
+        ${slopeOn() ? `<button class="btn" data-act="slopeRestart">${T('木箱を坂の上に戻す（入口から）')}</button>` : ''}
         <button class="btn" data-act="openSwap">${T('仲間を付け替える（{0} 人）', S.owned.length)}</button>
         <button class="btn" data-act="openNote">${T('復習ノート（{0}）', nb)}</button>
         <button class="btn" data-act="saveNow">${T('セーブ')}</button>
@@ -680,7 +684,7 @@
       if (st.do === 'chapter') { S.ch = Math.max(S.ch || 1, st.n); S.hp = S.maxHp; UI.clearCh = null; clearLog(); save(); sc.i++; continue; }
       if (st.do === 'se') { Sound.se(st.s); sc.i++; continue; }
       if (st.do === 'night' || st.do === 'day') { S.flags.night = st.do === 'night'; sc.i++; save(); if (UI.screen === 'world') render(); continue; }
-      if (st.do === 'warp') { S.map = st.map; S.x = st.x; S.y = st.y; S.dir = st.dir || S.dir; UI.move = null; sc.i++; save(); render(); continue; }
+      if (st.do === 'warp') { S.map = st.map; S.x = st.x; S.y = st.y; S.dir = st.dir || S.dir; UI.move = null; UI.trail = null; sc.i++; save(); render(); continue; }
       if (st.do === 'choice') { sc.i++; UI.choice = st.opts; renderOverlay(); return; }
       if (st.do === 'bond') {
         const lines = S.party.map(id => ({ w: comp(id).name, t: comp(id).bond }));
@@ -922,11 +926,11 @@
     const lines = n.barrel ? n.talk.slice() : n.talk.map(t => say(name, tr(t).replace(/。$/, '')));
     UI.held = null;
     if (!chainOn()) {
-      if (S.flags[A.flag]) return message(n.barrel ? T('{0}だ。熱は、もう引いている。', name) : say(name, tr(n.kind === 'S' ? '……熱が、引いた。ありがとう' : n.kind === 'I' ? 'ぼくは、ずっと平気だったよ' : 'ふう……。助かったよ')));
+      if (S.flags[A.flag]) return message(n.barrel ? T('{0}だ。熱は、もう引いている。', name) : n.kind === 'S' ? say(name, tr('……熱が、引いた。ありがとう')) : n.kind === 'I' ? say(name, tr('ぼくは、ずっと平気だったよ')) : T('（{0}は、もう落ち着いている）', name));
       return message(lines.slice(0, 1));
     }
     if (st.red.includes(id)) return message([...lines.slice(0, 1), n.kind === 'S' ? (A.people ? '（この人が、いま連鎖を運んでいる）' : '（この樽から、重合が始まっている）') : T('（{0}は、連鎖に{1}しまった）', name, A.people ? 'のまれて' : '巻きこまれて')]);
-    if (st.prot[id]) return message([...lines, T('（{0}を持っている）', tr(CH.vial[st.prot[id]]))]);
+    if (st.prot[id]) return message([...lines, T(n.barrel ? '（{0}が入っている）' : '（{0}を持っている）', tr(CH.vial[st.prot[id]]))]);
     if (n.kind === 'I') return message([...lines, A.people ? '（この人には、連鎖はうつらない）' : '（この樽には、連鎖はうつらない）']);
     const opts = [];
     const verb = n.barrel ? '入れる' : '渡す';
@@ -946,7 +950,9 @@
     }
     const before = st.red.length;
     const res = CH.give(A, st, id, v);
-    save(); Sound.se('heal'); refreshHud();
+    // 決着がついたときは、やり直しか、止まったあとの場面が済むまで保存しない（途中で閉じても、続きができるように）
+    if (!res.result) save();
+    Sound.se('heal'); refreshHud();
     const U = UNIT(A), lines = [T(n.barrel ? '{0}に、{1}を入れた。' : '{0}に、{1}を渡した。', name, tr(CH.vial[v]))];
     // うつった相手の名前（樽は種類ごとに数える）
     const names = c => {
@@ -979,9 +985,9 @@
     return st ? pals().map(id => ({ x: st[id][0], y: st[id][1], sprite: id, on: 'bump', pal: id })) : [];
   }
   const HINT = {
-    lane: ['テンポ「「!」の出ている人は、次のひと息でうつる。……じゃが、その先に誰がおるかも、見ておくんじゃ」', 'テンポ「二重結合が 1 つだけの人は、ひと息ぶん、もちこたえる。急ぐのは、どちらかの？」'],
+    lane: ['テンポ「『!』の出ている人は、次のひと息でうつる。……じゃが、その先に誰がおるかも、見ておくんじゃ」', 'テンポ「二重結合が 1 つだけの人は、ひと息ぶん、もちこたえる。急ぐのは、どちらかの？」'],
     chika: ['テンポ「トルエンの樽は、壁になる。半分だけの壁でも、残りの半分をふさげば、そこで止まる」', 'テンポ「メタクリル酸メチルの樽は、ひと息ぶん遅い。その遅れを、うまく使うんじゃ」'],
-    kuramae: ['テンポ「ふたの開いた樽にはトコの BHT、閉じた樽にはわしの一族じゃ。数が足りるように、どこでふさぐかを先に決めるんじゃ」', 'テンポ「「!」が出てからでは、間に合わんこともある。先回りして渡してもよいのじゃぞ」'],
+    kuramae: ['テンポ「ふたの開いた樽にはトコの BHT、閉じた樽にはわしの一族じゃ。数が足りるように、どこでふさぐかを先に決めるんじゃ」', 'テンポ「『!』が出てからでは、間に合わんこともある。先回りして渡してもよいのじゃぞ」'],
     slope: ['テンポ「朝日は東から差しておる。木と木箱の西どなりは、影になるの」', 'テンポ「青い札の箱は、日なたに置いても割れん。……日よけになると思わんか」'],
   };
   function palTalk(id) {
@@ -1042,7 +1048,8 @@
   function crateHome(b) {
     const i = box().indexOf(b), h = SL.crates[i];
     const free = (x, y) => !box().some(o => o !== b && !o.done && o.x === x && o.y === y) && !(S.x === x && S.y === y) && passableTile(tileAt(x, y)) && !eventAt(x, y);
-    const spots = [[h.x, h.y], ...[1, 2, 3].flatMap(y => [...Array(9)].map((_, k) => [k + 1, y]))];
+    // 代わりの場所は、四方から押せる 2 段目を先に探す（すみや壁ぎわに置くと、動かせなくなる）
+    const spots = [[h.x, h.y], ...[2, 3, 1].flatMap(y => [...Array(7)].map((_, k) => [k + 2, y]))];
     const p = spots.find(([x, y]) => free(x, y));
     if (p) [b.x, b.y] = p;
   }
@@ -1052,6 +1059,7 @@
       if (b.k === 'D') { UI.held = null; message('トコ「青い札の箱は、冷やさなくても平気よ。氷室は、白い札の箱のためにあけておきましょう」'); return false; }
       b.done = true;
       const all = box().filter(o => o.k === 'B'), n = all.filter(o => o.done).length;
+      if (n === all.length) S.flags.c6_boxes = true;   // 場面の途中で閉じても、柵が開いたままになるように
       Sound.se('chest'); save(); refreshHud();
       if (n === all.length) { UI.held = null; playScene('c6_boxes_done', () => refreshHud()); }
       else flash(T('白い札の木箱を、氷室に入れた（{0}/{1}）', n, all.length));
@@ -1078,6 +1086,12 @@
       renderOverlay();
     });
   }
+  // 箱に囲まれてトコのところへ行けないときのために、メニューからも戻せる。カーボは入口に立つ
+  function slopeRestart() {
+    [S.x, S.y] = [11, 2]; S.dir = 'left'; UI.move = null; UI.held = null;
+    slopeHome(); save(); render(); message('（トコに頼んで、木箱を坂の上に戻してもらった）');
+  }
+  const slopeOn = () => S.map === 'slope' && S.flags.c6_peruo1 && !S.flags.c6_boxes;
   function slopeHome() { const bs = box().filter(b => !b.done); bs.forEach(b => { b.x = -1; }); bs.forEach(crateHome); }
   // 坂：日なたのうち、木と木箱の影になっているマスを暗くする。ランプのとなりは赤く。木箱を描く
   function drawSlope(camX, camY) {
@@ -2057,7 +2071,7 @@
       S = normalize(s);
       if (S.hp <= 0 || UI.screen === 'over') S.hp = S.maxHp;
       UI.shadow = null;   // 鏡の広間の影は、読み込んだ位置に合わせて置き直す
-      UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false;
+      UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.choice = null; UI.trail = null;
       UI.screen = 'world';
       render();
       if (!S.cfg) return playScene('prologue');
@@ -2174,6 +2188,7 @@
       const ids = shuffle(Object.keys(S.notebook)).slice(0, 10);
       if (ids.length) startBattle('practice', false, ids);
     },
+    slopeRestart() { if (!slopeOn()) return; UI.menu = false; slopeRestart(); },
     bNext() { battleNext(); },
     answer(i) { answer(+i); },
     skill(id) { useSkill(id); },
