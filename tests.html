@@ -525,6 +525,9 @@
       }
     }
 
+    // 坂の探しもの（9 回）は重いので、別々の Worker で同時に走らせる。結果がそろってから、まとめの件数を出す
+    let slopeDone = null;
+
     // ---- 第 6 章：風車小屋への坂。青い札の箱を日よけにすれば、白い札の箱を全部氷室へ入れられる ----
     {
       const SL = Maps.SLOPE, m = Maps.MAPS.slope, W = m.grid[0].length, Hh = m.grid.length, bad = [], f = { c6_peruo1: true };
@@ -575,13 +578,21 @@
       { const boxes = SL.init().map(c => c.x + ',' + c.y), sn = new Set(['11,2']), q = [[11, 2]];
         for (const [x, y] of q) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (sn.has(k) || walkWall(x + dx, y + dy) || boxes.includes(k) || evAt(x + dx, y + dy)) continue; sn.add(k); q.push([x + dx, y + dy]); }
         for (const p of standAt) { const [x, y] = p.split(',').map(Number); if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => sn.has((x + dx) + ',' + (y + dy)))) bad.push(`(${p}) のテンポかトコに話しかけられない`); } }
-      const cr = SL.init(), n = solve(cr);
-      if (n === null || n === 'capped') bad.push('割らずに全部入れられない');
+      const cr = SL.init(), GONE = [[0], [1], [2], [0, 1], [0, 2], [1, 2]];
+      const jobs = [[cr], ...GONE.map(g => [cr.map((c, i) => ({ ...c, done: g.includes(i) }))]), [cr.filter(c => c.k === 'B')], [cr, { noShade: true }]];
+      const src = `onmessage = e => { const { W, N, SUN, EAST, HOT, ICE, CW, WW, EV, job } = e.data; ${solve}; postMessage(solve(...job)); };`;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      const run = job => new Promise((ok, ng) => { const w = new Worker(url); w.onmessage = e => { w.terminate(); ok(e.data); }; w.onerror = e => { w.terminate(); ng(e.message); }; w.postMessage({ W, N, SUN, EAST, HOT, ICE, CW, WW, EV, job }); });
+      // 同時に走らせるのは 4 つまで（メモリを使いすぎないように）
+      const res = [], lane = async () => { while (res.length < jobs.length) { const i = res.push(undefined) - 1; res[i] = await run(jobs[i]).catch(e => `探せない: ${e}`); } };
+      slopeDone = Promise.all([1, 2, 3, 4].map(lane)).then(() => {
+      const n = res[0];
+      if (typeof n !== 'number') bad.push('割らずに全部入れられない');
       else if (n < 35) bad.push(`簡単すぎる（${n} 回動かせば終わる）`);
       // 何箱か氷室に入れてから、やり直しで戻しても解ける
-      for (const gone of [[0], [1], [2], [0, 1], [0, 2], [1, 2]]) { const r = solve(cr.map((c, i) => ({ ...c, done: gone.includes(i) }))); if (typeof r !== 'number') bad.push(`箱 ${gone.map(i => i + 1).join('・')} を入れたあとにやり直すと解けない`); }
-      if (solve(cr.filter(c => c.k === 'B')) !== null) bad.push('青い札の箱がなくても解ける');
-      if (solve(cr, { noShade: true }) !== null) bad.push('木箱が影を落とさなくても解ける（日よけにする意味がない）');
+      for (const [j, gone] of GONE.entries()) { const r = res[1 + j]; if (typeof r !== 'number') bad.push(`箱 ${gone.map(i => i + 1).join('・')} を入れたあとにやり直すと解けない`); }
+      if (res[7] !== null) bad.push('青い札の箱がなくても解ける');
+      if (res[8] !== null) bad.push('木箱が影を落とさなくても解ける（日よけにする意味がない）');
       // ゲームの決まり（SLOPE.sunny・breaks）と、ここでの決まりが同じ
       if (!SL.sunny(m, [], 1, 5) || SL.sunny(m, [{ x: 2, y: 5, done: false }], 1, 5)) bad.push('日なたと影の決まり');
       { const c = (x, y, k) => ({ x, y, k, done: false }), row = [c(3, 5, 'B'), c(4, 5, 'B')];
@@ -591,6 +602,7 @@
       for (const c of cr) if (SL.breaks(m, cr, c) || Sprites.SOLID.has(cell(c.x, c.y))) bad.push(`箱 (${c.x},${c.y}) のはじめの場所`);
       for (const id of ['crateBPO', 'crateDTBP', 'tempo', 'toko']) if (!Sprites.CHAR_IDS.includes(id)) bad.push(`絵 ${id} がない`);
       check(`第6章：坂の白い札の木箱を、青い札の箱を日よけにして、割らずに全部氷室へ入れられる（いちばん少なくて ${n} 回、押すか引く）`, !bad.length, bad.join('\n'));
+      });
     }
 
     // ---- 第 5 章：分液区の 3 つの部屋が、どれも解ける（pH の決まりと、扉の前に鍵の住人を立たせられること） ----
@@ -869,7 +881,7 @@
       check('言語ごとのページ（en/ zh/ ko/）が index.html と同じ作り', !bad.length, bad.join('\n'));
     }
 
-    out.insertAdjacentHTML('afterbegin', `<h2 class="${fail ? 'ng' : 'ok'}" id="summary">${pass} 件成功 / ${fail} 件失敗</h2>`);
+    slopeDone.then(() => out.insertAdjacentHTML('afterbegin', `<h2 class="${fail ? 'ng' : 'ok'}" id="summary">${pass} 件成功 / ${fail} 件失敗</h2>`));
   </script>
 </body>
 </html>

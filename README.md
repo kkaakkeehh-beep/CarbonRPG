@@ -1,15 +1,15 @@
 # CarbonRPG — 炭素の勇者 / Hero of Carbon
 
-> **English:** An organic chemistry RPG for people who know their chemistry. Carbo, an sp³ carbon with four hands, bonds with friends to become a stereocenter and takes on the Meso Order with chemistry questions: answer right to damage the enemy, answer wrong and you take the hit. All 5 chapters, 443 questions and the full story are available in English, Simplified Chinese and Korean. Play it here or on [itch.io](https://takato-yoda.itch.io/carbonrpg). Switch languages with the buttons at the top right of the title screen (if your browser isn't set to Japanese, the game starts in Chinese or Korean for those browsers and in English otherwise).
+> **English:** An organic chemistry RPG for people who know their chemistry. Carbo, an sp³ carbon with four hands, bonds with friends to become a stereocenter and takes on the Meso Order with chemistry questions: answer right to damage the enemy, answer wrong and you take the hit. All 6 chapters, 531 questions and the full story are available in English, Simplified Chinese and Korean. Play it here or on [itch.io](https://takato-yoda.itch.io/carbonrpg). Switch languages with the buttons at the top right of the title screen (if your browser isn't set to Japanese, the game starts in Chinese or Korean for those browsers and in English otherwise).
 >
-> **简体中文：** 面向懂化学的人的有机化学 RPG。全 5 章、443 道题和全部剧情都有简体中文版。可以在标题画面右上角切换语言。
+> **简体中文：** 面向懂化学的人的有机化学 RPG。全 6 章、531 道题和全部剧情都有简体中文版。可以在标题画面右上角切换语言。
 >
-> **한국어:** 화학을 아는 사람을 위한 유기화학 RPG. 전 5장, 443문제와 모든 스토리를 한국어로 즐길 수 있습니다. 타이틀 화면 오른쪽 위에서 언어를 바꿀 수 있습니다.
+> **한국어:** 화학을 아는 사람을 위한 유기화학 RPG. 전 6장, 531문제와 모든 스토리를 한국어로 즐길 수 있습니다. 타이틀 화면 오른쪽 위에서 언어를 바꿀 수 있습니다.
 
 有機化学 RPG です。主人公は 4 本の手を持つ sp³ 炭素「カーボ」。
 仲間と結合して不斉炭素になり、世界から「利き手」を消そうとする闇の組織 **メソ教団** に、有機化学の問題で挑みます。
 
-**第1章「求核の森」**、**第2章「カルボニル港」**、**第3章「芳香族の王国」**、**第4章「鏡の回廊」**、**第5章「廃液街」** の全 5 章を遊べます。章をクリアすると、クリア画面から次の章へ進めます。最後の章をクリアしたあとも、その後の世界を歩けます。
+**第1章「求核の森」**、**第2章「カルボニル港」**、**第3章「芳香族の王国」**、**第4章「鏡の回廊」**、**第5章「廃液街」**、**第6章「錆びる村」** の全 6 章を遊べます。章をクリアすると、クリア画面から次の章へ進めます。最後の章をクリアしたあとも、その後の世界を歩けます。
 
 - 遊ぶ: https://kkaakkeehh-beep.github.io/CarbonRPG/（英語・中国語・韓国語で始めるリンク：[en/](https://kkaakkeehh-beep.github.io/CarbonRPG/en/)・[zh/](https://kkaakkeehh-beep.github.io/CarbonRPG/zh/)・[ko/](https://kkaakkeehh-beep.github.io/CarbonRPG/ko/)。共有するとプレビューもその言語で出る）
 - itch.io: https://takato-yoda.itch.io/carbonrpg（同じゲームを itch.io の中で遊べる）
@@ -61,11 +61,11 @@ index.html        画面の骨組み
 style.css         ドット絵風 UI
 js/game.js        画面の切り替え・マップ探索・会話・問題バトル・セーブ
 js/maps.js        マップとイベント（文字で描いたタイル）
-js/story.js       第1章〜第5章の台本
+js/story.js       第1章〜第6章の台本
 js/sprites.js     タイルとキャラクターの描画（画像ファイルなし）
 js/data.js        仲間・敵・アイテム・レベル
 js/sound.js       BGM と効果音（Web Audio）
-js/questions.js   問題（443 問。第1章 83 問、第2〜4章 88 問ずつ、第5章 88 問＋物語の中の決まった問題 8 問。各章・各難易度 20 問以上。構造式で答える問題を含む）
+js/questions.js   問題（531 問。第1章 83 問、第2〜4章 88 問ずつ、第5章 88 問＋物語の中の決まった問題 8 問、第6章 88 問。各章・各難易度 20 問以上。構造式で答える問題を含む）
 js/mol.js         構造式の描画（SmilesDrawer）
 js/i18n.js        言語の切り替え（中身は日本語のまま持ち、画面に出す直前に訳す）
 js/lang/          訳（en-*：英語、zh-*：中国語、ko-*：韓国語。…-ui：画面・名前・敵・マップ、…-storyN：第N章の台本、…-qN：第N章の問題）
