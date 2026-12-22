@@ -1201,6 +1201,7 @@ I18N.add('en', { text: {
   '油倉の戸だ。しんとしている。': "The oil warehouse door. It's dead silent.",
   '昼のあいだは、出てこないわ。……研究所のベッドで、夜まで休みましょう': "Whoever it is won't come out during the day. …Let's rest on the laboratory bed until night.",
   '油倉の戸だ。……先に、前庭の樽を止めよう。': "The oil warehouse door. …First, let's stop the barrels in the yard.",
+  '油倉の前庭へ抜ける木戸だ。向こう側から、かんぬきがかかっている。': "The wicket gate to the warehouse yard. It's barred from the other side.",
   '小道へ抜ける木戸だ。……先に、前庭の樽を止めよう。': "The wicket gate to the lane. …First, let's stop the barrels in the yard.",
   '油倉': "Oil Warehouse",
   '裏口の戸だ。……今は、開かない。': "The back door. …It won't open now.",
