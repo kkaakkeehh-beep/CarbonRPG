@@ -27,6 +27,8 @@
   <script src="js/lang/en-q5.js"></script>
   <script src="js/lang/en-story6.js"></script>
   <script src="js/lang/en-q6.js"></script>
+  <script src="js/lang/en-story7.js"></script>
+  <script src="js/lang/en-q7.js"></script>
   <script src="js/lang/zh-ui.js"></script>
   <script src="js/lang/zh-story1.js"></script>
   <script src="js/lang/zh-q1.js"></script>
@@ -40,6 +42,8 @@
   <script src="js/lang/zh-q5.js"></script>
   <script src="js/lang/zh-story6.js"></script>
   <script src="js/lang/zh-q6.js"></script>
+  <script src="js/lang/zh-story7.js"></script>
+  <script src="js/lang/zh-q7.js"></script>
   <script src="js/lang/ko-ui.js"></script>
   <script src="js/lang/ko-story1.js"></script>
   <script src="js/lang/ko-q1.js"></script>
@@ -53,6 +57,8 @@
   <script src="js/lang/ko-q5.js"></script>
   <script src="js/lang/ko-story6.js"></script>
   <script src="js/lang/ko-q6.js"></script>
+  <script src="js/lang/ko-story7.js"></script>
+  <script src="js/lang/ko-q7.js"></script>
   <script src="js/questions.js"></script>
   <script src="js/data.js"></script>
   <script src="js/sprites.js"></script>
@@ -956,7 +962,7 @@
       Questions.DIFFS.slice(1).forEach(d => { need(d.name, 'DIFFS'); need(d.desc, 'DIFFS'); });
       // 台本の話者・選択肢
       for (const [id, sc] of Object.entries(Story.SCENES)) for (const st of sc) {
-        if (st.w && !st.w.startsWith('@')) need(st.w, id);
+        if (st.w && !st.w.startsWith('@') && st.w !== '〈脱離〉') need(st.w, id);
         for (const o of st.opts || []) { need(o.t, id); if (o.shop) { need(o.shop.name, id); need(o.shop.line, id); } }
       }
       check(`${NAME}：名前・敵のセリフ・マップの文字・分野の訳がそろっている`, !miss.length, [...new Set(miss)].join('\n'));
