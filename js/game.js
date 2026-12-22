@@ -2356,55 +2356,61 @@
     const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
     const ball = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
     if (id === 'c7_ikada') {
-      // 上から見た夜の海。眠っている人が、そのままいかだになっている。足先は木の板に変わり、突堤への橋につながる。
-      // 片腕は、もう体にない。もとの場所に青い点線の跡が残り、肩に空席が光る。腕は、橋の板になった（遊んだ人の渡り方によらず、同じ絵）
+      // 上から見た夜の海。眠っている人が、そのままいかだになっている。片腕が肩から腰へ移って、2 本の脚の横で 3 本目になり、
+      // その手の先が突堤に届いて橋になった（セカンド → サード）。もとの腕の跡から、移った向きに矢印を引く。遊んだ人の渡り方によらず、同じ絵
       g.fillStyle = '#050a16'; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(120, 160, 210, ${0.05 + 0.12 * rnd(i, 2)})`; g.fillRect(W * rnd(i), H * rnd(i, 1), 14 + 30 * rnd(i, 3), 1.2); }
-      const glow = g.createRadialGradient(W * 0.42, H / 2, 10, W * 0.42, H / 2, W * 0.5);
-      glow.addColorStop(0, 'rgba(130, 170, 220, .26)'); glow.addColorStop(1, 'rgba(130, 170, 220, 0)');
+      const glow = g.createRadialGradient(W * 0.45, H / 2, 10, W * 0.45, H / 2, W * 0.55);
+      glow.addColorStop(0, 'rgba(130, 170, 220, .30)'); glow.addColorStop(1, 'rgba(130, 170, 220, 0)');
       g.fillStyle = glow; g.fillRect(0, 0, W, H);
       const k = Math.min(W / 480, H / 300), path = (d, col) => { g.fillStyle = col; g.fill(new Path2D(d)); };
       const oval = (x, y, rx, ry, col, a = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, Math.PI * 2); g.fill(); };
-      g.save(); g.translate(W / 2 - 240 * k, H / 2 - 150 * 0.9 * k); g.scale(0.9 * k, 0.9 * k);
-      const TORSO = 'M136 112 Q150 104 172 112 L238 122 Q250 150 238 178 L172 188 Q150 196 136 188 Q126 150 136 112 Z';
-      const leg = (y0, y1) => [[232, y0], [312, (y0 + y1) / 2 + (y1 - y0) * 0.2], [392, y1]];
-      // 水に落ちる影
-      g.save(); g.translate(5, 8); g.globalAlpha = 0.55;
-      path(TORSO, '#000'); line(leg(137, 128), 34, '#000'); line(leg(163, 172), 34, '#000'); oval(100, 150, 30, 32, '#000'); line([[392, 150], [560, 150]], 30, '#000');
+      const grad = (x0, x1, ...cs) => { const c = g.createLinearGradient(x0, 0, x1, 0); cs.forEach((v, i) => c.addColorStop(i / (cs.length - 1), v)); return c; };
+      g.save(); g.translate(W / 2 - 240 * k, H / 2 - 150 * k); g.scale(k, k);
+      const OUT = '#0e121c', TORSO = 'M120 114 Q132 105 154 112 L216 112 Q230 114 231 150 Q230 186 216 188 L154 188 Q132 195 120 186 Q110 150 120 114 Z';
+      const LEGS = [[[214, 126], [280, 106], [352, 100]], [[214, 146], [280, 143], [352, 142]]], ARM = [[214, 174], [290, 190], [394, 192]];
+      // 突堤（右）。先に小さな灯
+      g.save(); g.translate(0, 42);
+      path('M418 118 L480 112 L480 190 L418 182 Z', '#53677c'); path('M418 118 L480 112 L480 120 L418 126 Z', '#7f97ad'); for (const x of [438, 460]) { g.fillStyle = 'rgba(14, 20, 32, .5)'; g.fillRect(x, 116, 1.4, 72); }
+      const lampG = g.createRadialGradient(462, 128, 1, 462, 128, 34); lampG.addColorStop(0, 'rgba(255, 224, 150, .9)'); lampG.addColorStop(1, 'rgba(255, 224, 150, 0)'); g.fillStyle = lampG; g.fillRect(428, 94, 68, 68);
       g.restore();
-      // 突堤への橋（木の板）と、両足をつなぐ横板
-      const plank = (x, y, w, h) => { g.fillStyle = '#2b2116'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#6d5334'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(30, 20, 10, .45)'; for (let i = 1; i < 3; i++) g.fillRect(x + 2, y + h * i / 3, w - 4, 1); };
-      for (let x = 414; x < 640; x += 46) plank(x, 136, 43, 28);
-      // 脚。先へいくほど、木の板になる
-      for (const [y0, y1] of [[137, 128], [163, 172]]) {
-        const c = g.createLinearGradient(240, 0, 390, 0); c.addColorStop(0, '#39435a'); c.addColorStop(0.45, '#424458'); c.addColorStop(1, '#6d5334');
-        line(leg(y0, y1), 27, '#161a26'); line(leg(y0, y1), 24, c);
-        for (let i = 0; i < 4; i++) { const x = 318 + i * 20, y = y0 + (y1 - y0) * (x - 232) / 160; g.globalAlpha = 0.25 + 0.2 * i; g.fillStyle = '#2b2116'; g.fillRect(x, y - 11, 1.6, 22); g.globalAlpha = 1; }
+      // 水に落ちる影
+      g.save(); g.translate(4, 8); g.globalAlpha = 0.5; path(TORSO, '#000'); for (const l of [...LEGS, ARM]) line(l, 30, '#000'); oval(84, 150, 30, 32, '#000'); g.restore();
+      // 板の継ぎ目（手足が、いかだの板になっている）
+      const seams = (pts, n) => { for (let i = 1; i <= n; i++) { const [p, q] = i / (n + 1) < 0.42 ? [pts[0], pts[1]] : [pts[1], pts[2]], x = pts[0][0] + (pts[2][0] - pts[0][0]) * i / (n + 1), t = (x - p[0]) / (q[0] - p[0]), y = p[1] + (q[1] - p[1]) * t; line([[x, y - 11], [x, y + 11]], 1.6, 'rgba(20, 14, 8, .6)'); } };
+      // もとからある脚 2 本
+      for (const l of LEGS) {
+        const [x, y] = l[2];
+        oval(x + 14, y, 13, 11, OUT); oval(x + 14, y, 11, 9, '#4a3524');                                   // 靴
+        line(l, 28, OUT); line(l, 25, grad(214, 352, '#36405a', '#4a4650', '#6d5334')); seams(l, 4);
       }
-      plank(386, 108, 24, 84);
-      // 橋の、足もとに近い板には、袖の色が残っている
-      const slv = g.createLinearGradient(414, 0, 520, 0); slv.addColorStop(0, 'rgba(91, 107, 134, .95)'); slv.addColorStop(1, 'rgba(91, 107, 134, 0)');
-      g.fillStyle = slv; for (let x = 414; x < 520; x += 46) g.fillRect(x, 136, 43, 28);
-      // もとの腕の跡
-      g.save(); g.globalAlpha = 0.75; g.strokeStyle = '#7cc4ff'; g.lineWidth = 1.8; g.setLineDash([5, 5]); g.fillStyle = 'rgba(58, 160, 255, .10)';
-      const arm = new Path2D('M158 194 L206 205 L254 201 Q270 200 270 210 Q270 221 254 221 L204 226 L146 211 Q140 200 146 192 Z'); g.fill(arm); g.stroke(arm); g.restore();
+      // 3 本目：移ってきた腕。袖の色のまま、手が突堤に届いている
+      line(ARM, 27, OUT); line(ARM, 24, grad(222, 394, '#5b6b86', '#7488ad', '#7488ad')); seams(ARM, 5);
+      g.save(); g.translate(0, 42);
+      line([[392, 141], [392, 159]], 5, '#9cb2d6');
+      for (const [dy, len] of [[-7, 22], [-2.4, 26], [2.4, 26], [7, 21]]) line([[404, 150 + dy], [404 + len, 150 + dy * 1.5]], 5, '#d3a67c');
+      line([[402, 157], [412, 168]], 5.5, '#d3a67c'); oval(407, 150, 11, 10.5, '#d3a67c');
+      g.restore();
       // 胴
-      path(TORSO, '#5b6b86'); g.strokeStyle = '#161a26'; g.lineWidth = 1.5; g.stroke(new Path2D(TORSO));
-      g.strokeStyle = 'rgba(22, 26, 38, .45)'; g.lineWidth = 1.5; g.stroke(new Path2D('M150 150 L236 150 M222 128 Q230 150 222 172'));
+      path(TORSO, '#5b6b86'); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke(new Path2D(TORSO));
+      g.strokeStyle = 'rgba(14, 18, 28, .4)'; g.lineWidth = 1.5; g.stroke(new Path2D('M134 150 L206 150'));
+      // もとの腕の跡と、3 本目へ移った向きの矢印
+      g.save(); g.strokeStyle = '#7cc4ff'; g.lineWidth = 2; g.setLineDash([5, 5]); g.fillStyle = 'rgba(58, 160, 255, .14)';
+      const arm = new Path2D('M140 193 L172 220 L206 238 Q220 243 214 254 Q208 262 194 257 L158 239 L124 208 Q120 196 128 190 Z'); g.fill(arm); g.stroke(arm); g.restore();
+      g.strokeStyle = '#7cc4ff'; g.lineWidth = 4; g.lineCap = 'round'; g.stroke(new Path2D('M224 252 C262 262 296 250 300 218')); path('M302 205 L291 220 L309 223 Z', '#7cc4ff');
       // 肩の空席
-      const seat = g.createRadialGradient(152, 188, 1, 152, 188, 24); seat.addColorStop(0, 'rgba(200, 236, 255, .95)'); seat.addColorStop(0.35, 'rgba(58, 160, 255, .75)'); seat.addColorStop(1, 'rgba(58, 160, 255, 0)');
-      g.fillStyle = seat; g.fillRect(126, 162, 52, 52);
+      const seat = g.createRadialGradient(134, 188, 1, 134, 188, 25); seat.addColorStop(0, 'rgba(215, 242, 255, 1)'); seat.addColorStop(0.35, 'rgba(58, 160, 255, .8)'); seat.addColorStop(1, 'rgba(58, 160, 255, 0)');
+      g.fillStyle = seat; g.fillRect(108, 162, 52, 52);
       // おなかに置いた腕（画面の上）
-      oval(214, 142, 8, 10, '#d3a67c', 0.2);
-      line([[152, 122], [190, 102], [210, 130]], 24, '#161a26'); line([[152, 122], [190, 102], [210, 130]], 21, '#66779a');
-      const cap = g.createLinearGradient(140, 0, 176, 0); cap.addColorStop(0.3, '#5b6b86'); cap.addColorStop(1, 'rgba(91, 107, 134, 0)'); g.fillStyle = cap; g.fillRect(139, 116, 37, 22);
+      oval(194, 140, 8, 10, '#d3a67c', 0.2);
+      line([[136, 121], [172, 98], [190, 128]], 24, OUT); line([[136, 121], [172, 98], [190, 128]], 21, '#7488ad');
       // 頭と、青いマフラー
-      line([[118, 150], [126, 150]], 20, '#c39a72');
-      oval(92, 150, 28, 30, '#4d3522'); oval(101, 150, 21, 23, '#d3a67c');
-      path('M86 122 Q104 128 97 140 Q100 148 94 153 Q99 163 92 170 Q90 176 86 178 Q66 170 66 150 Q66 130 86 122 Z', '#5a3f29');
-      g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.8; g.lineCap = 'round'; g.stroke(new Path2D('M104 137 Q107.5 141 104 145 M104 155 Q107.5 159 104 163 M115 146.5 Q116.5 150 115 153.5'));
-      line([[131, 134], [135, 150], [131, 166]], 15, '#2f7fe0'); line([[132, 164], [122, 190], [130, 216]], 12, '#2f7fe0'); line([[127, 218], [133, 214]], 12, '#9cc8ff');
-      g.strokeStyle = 'rgba(16, 50, 110, .5)'; g.lineWidth = 1.5; g.stroke(new Path2D('M129 134 Q132 150 128 166'));
+      line([[102, 150], [110, 150]], 20, '#c39a72');
+      oval(76, 150, 28, 30, '#4d3522'); oval(85, 150, 21, 23, '#d3a67c');
+      path('M70 122 Q88 128 81 140 Q84 148 78 153 Q83 163 76 170 Q74 176 70 178 Q50 170 50 150 Q50 130 70 122 Z', '#5a3f29');
+      g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.8; g.stroke(new Path2D('M88 137 Q91.5 141 88 145 M88 155 Q91.5 159 88 163 M99 146.5 Q100.5 150 99 153.5'));
+      line([[115, 134], [119, 150], [115, 166]], 15, '#2f7fe0'); line([[115, 164], [100, 188], [104, 212]], 12, '#2f7fe0'); line([[101, 214], [107, 211]], 12, '#9cc8ff');
+      g.strokeStyle = 'rgba(16, 50, 110, .5)'; g.lineWidth = 1.5; g.stroke(new Path2D('M113 134 Q116 150 112 166'));
       g.restore();
       return;
     }
