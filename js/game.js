@@ -2351,67 +2351,130 @@
     g.restore();
     g.strokeStyle = 'rgba(255, 255, 255, .8)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, top, rw, rh, 0, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
   }
+  // いかだの人（夜の一枚絵）。上から見た夜の海。眠っている人が、そのままいかだになっている。片腕が肩から腰へ移って 3 本目になり、
+  // その手の先が突堤に届いて橋になった（セカンド → サード）。移るようすは、青い残像で見せる。遊んだ人の渡り方によらず、同じ絵
+  // 体を太さの変わる棒の集まりとして高さを求め、1 ドットずつ光を当てて、320×200 のドット絵にする
+  let raftManMemo = null;
+  function raftManPic() {
+    const memo = S.party.join();
+    if (raftManMemo && raftManMemo.memo === memo) return raftManMemo.cvs;
+    const w = 320, h = 200, cvs = document.createElement('canvas'); cvs.width = w; cvs.height = h;
+    const c = cvs.getContext('2d'), img = c.createImageData(w, h), px = img.data;
+    const COL = { cloth: [.44, .53, .70], pants: [.27, .33, .50], skin: [1.12, .80, .58], hair: [.42, .27, .17], scarf: [.15, .48, 1], fringe: [.6, .82, 1], wood: [.66, .47, .28], shoe: [.34, .23, .17] };
+    // [素材, x0, y0, r0, x1, y1, r1, 底の高さ, ふくらみ, 板になりはじめるところ（肩・腰からの長さ）, つけ根からの長さ]
+    const B = [], add = (...a) => B.push(a);
+    const limb = (mat, pts, z, f, wood) => { let len = 0; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; add(mat, ...a, ...b, z, f, wood, len); len += Math.hypot(b[0] - a[0], b[1] - a[1]); } };
+    // 髪（水に広がる）、頭、首
+    for (let i = 0; i < 21; i++) { const u = i / 20, t = Math.PI * (0.54 + 0.92 * u), L = 20 + 4 * Math.sin(i * 1.9), dx = Math.cos(t), dy = Math.sin(t), sw = 4 * Math.sin(i * .7 + .4);
+      limb('hair', [[46 + dx * 8, 96 + dy * 9.5, 4.6], [46 + dx * L * .8, 96 + dy * L * .78 + sw * .2, 3.2], [45 + dx * L * 1.02, 96 + dy * L * .9 + sw * .6, 1.9], [43 + dx * L * 1.16, 96 + dy * L * .9 + sw * 1.1, .7]], 0, .8); }
+    add('hair', 46, 96, 13.5, 50, 96, 13.5, 0, .8);
+    add('skin', 53, 96, 11.5, 59, 96, 8.5, 2, 1);
+   
+    for (const [y, x] of [[86, 48], [89.5, 51], [93, 49], [96.5, 51.5], [100, 49.5], [103.5, 51], [106.5, 48]]) add('hair', 39, 96 + (y - 96) * .85, 3.6, x - 2.5, y, 1.3, 10.5, 1);
+    add('skin', 64, 96, 5.5, 74, 96, 6, 1, .8);
+    // 胴
+    add('cloth', 80, 85, 10, 80, 107, 10, 1, .75); add('cloth', 82, 96, 18, 118, 96, 14.5, 0, .62); add('cloth', 122, 89, 9.5, 122, 103, 9.5, 1, .7);
+    // もとからある脚 2 本と、靴
+    limb('pants', [[126, 88, 8.8], [166, 81, 7], [203, 79, 5]], 0, .85, 34); limb('pants', [[126, 101, 8.8], [166, 99.5, 7], [203, 99, 5]], 0, .85, 34);
+    add('shoe', 206, 79, 4.6, 214, 77, 3.8, 1, 1); add('shoe', 206, 99, 4.6, 214, 100, 3.8, 1, 1);
+    // 3 本目：移ってきた腕。手が、突堤のふちにかかっている
+    limb('cloth', [[122, 108, 7.4], [166, 121, 6], [226, 128, 4.8]], 1, .95, 30);
+    add('skin', 229, 128.4, 3.4, 238, 129, 4.6, 4, 1);
+    for (const [y, L] of [[124.6, 10], [127.6, 13], [130.6, 13], [133.4, 10]]) add('skin', 239, 129 + (y - 129) * .75, 1.7, 240 + L, y, 1.3, 11, 1);
+    add('skin', 234, 132, 1.8, 241, 138, 1.4, 6, 1);
+    // おなかに置いた腕
+    limb('cloth', [[81, 81, 7], [103, 71, 5.8], [113, 87, 4.6]], 7, .9); add('skin', 114, 90, 3.6, 114.5, 95, 3.6, 11, .8);
+    for (let i = 0; i < 3; i++) add('skin', 113 + i * 2.2, 95, 1.3, 111 + i * 2.6, 100, 1.1, 13, 1);
+    // 青いマフラー。はしは水に流れている
+    limb('scarf', [[70, 84, 4.6], [74, 96, 5], [70, 108, 4.6]], 6, .9); limb('scarf', [[70, 107, 4.6], [61, 119, 4], [64, 132, 3.8], [55, 145, 3.2]], 1, .8); limb('scarf', [[71, 108, 4], [71, 122, 3.6], [77, 134, 2.8]], 1, .7);
+    add('fringe', 55, 146, 3, 53.5, 149, 2.6, 1, .8); add('fringe', 77, 135, 2.6, 78.5, 137.5, 2.4, 1, .8);
+    // 残像：肩（つけ根）から腰へ、腕がすべっていく
+    const ghost = t => { const e = t * t * (3 - 2 * t), x = 82 + 38 * e, y = 110 + e, an = (74 - 56 * e) * Math.PI / 180, L1 = 30 + 14 * t, L2 = 24 + 26 * t, x1 = x + Math.cos(an) * L1, y1 = y + Math.sin(an) * L1, a2 = an - .16, x2 = x1 + Math.cos(a2) * L2, y2 = y1 + Math.sin(a2) * L2; return [[x, y, 6.6, x1, y1, 5.4], [x1, y1, 5.4, x2, y2, 4], [x2 + Math.cos(a2) * 3, y2 + Math.sin(a2) * 3, 4.1, x2 + Math.cos(a2) * 9, y2 + Math.sin(a2) * 9, 3.7]]; };
+    const G = [[0, .75], [.34, .36], [.6, .30], [.82, .24]].map(([t, a]) => ({ q: ghost(t), a }));
+    const seg = (x, y, x0, y0, r0, x1, y1, r1) => { const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1))); const ex = x - x0 - dx * t, ey = y - y0 - dy * t; return [Math.sqrt(ex * ex + ey * ey), r0 + (r1 - r0) * t, t]; };
+    const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const TBL = new Float32Array(4096); for (let i = 0; i < 4096; i++) TBL[i] = hash(i, 5);
+    const at = (X, Y) => TBL[(X * 73 + Y * 1619) & 4095];
+    const noise = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (at(X, Y) * (1 - a) + at(X + 1, Y) * a) * (1 - b) + (at(X, Y + 1) * (1 - a) + at(X + 1, Y + 1) * a) * b; };
+    const clamp = v => Math.max(0, Math.min(1, v)), step = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const N = w * h, hgt = new Float32Array(N), dist = new Float32Array(N).fill(99), mat = new Array(N).fill(null);
+    // 突堤（右の石の足場）
+    const pier = (x, y) => x > 244 + 2.4 * noise(y * .2, 3) && y > 100 + 2 * noise(x * .15, 7) && y < 158 - 2 * noise(x * .15, 9);
+    for (let y = 95; y < 165; y++) for (let x = 240; x < w; x++) if (pier(x, y)) { hgt[y * w + x] = 9; mat[y * w + x] = 'pier'; }
+    for (const [m, x0, y0, r0, x1, y1, r1, z0, f, wood, from] of B) {
+      const R = Math.max(r0, r1) + 30, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+      const xa = Math.max(0, Math.floor(Math.min(x0, x1) - R)), xb = Math.min(w - 1, Math.ceil(Math.max(x0, x1) + R)), ya = Math.max(0, Math.floor(Math.min(y0, y1) - R)), yb = Math.min(h - 1, Math.ceil(Math.max(y0, y1) + R));
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+        const i = y * w + x, t = clamp(((x - x0) * dx + (y - y0) * dy) / (L * L)), ex = x - x0 - dx * t, ey = y - y0 - dy * t, d = Math.sqrt(ex * ex + ey * ey), rr = r0 + (r1 - r0) * t;
+        if (d - rr < dist[i]) dist[i] = d - rr;
+        if (d >= rr) continue;
+        const z = z0 + f * Math.sqrt(rr * rr - d * d);
+        if (z <= hgt[i] && mat[i]) continue;
+        hgt[i] = z;
+        let col = COL[m];
+        if (wood) {
+          const al = from + t * L, k = step(wood, wood + 42, al), side = ((x - x0) * dy - (y - y0) * dx) / L, gr = .88 + .24 * noise(al * .16 + 9, side * 1.1 + y0);
+          col = col.map((v, j) => v * (1 - k) + COL.wood[j] * gr * k);
+          if (al > wood + 4 && (al - wood) % 12 < 1.05) col = col.map(v => v * .45);
+        }
+        mat[i] = col;
+      }
+    }
+    // つなぎ目をなめらかにする
+    for (let n = 0; n < 2; n++) { const o = hgt.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!mat[i] || mat[i] === 'pier') continue; let sum = 0, k = 0; for (const j of [i, i - 1, i + 1, i - w, i + w]) if (mat[j] && mat[j] !== 'pier' && Math.abs(o[j] - o[i]) < 4) { sum += o[j]; k++; } hgt[i] = sum / k; } }
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], SEAT = [82, 110], LAMP2 = [288, 112];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, H = (a, b) => hgt[Math.max(0, Math.min(h - 1, b)) * w + Math.max(0, Math.min(w - 1, a))];
+      const sd = Math.hypot(x - SEAT[0], y - SEAT[1]), ld = Math.hypot(x - LAMP2[0], y - LAMP2[1]), blue = 1 / (1 + sd * sd / 160), warm = 1 / (1 + ld * ld / 900);
+      let col;
+      if (mat[i]) {
+        const isP = mat[i] === 'pier', hair = mat[i] === COL.hair;
+        let base = mat[i];
+        if (hair) { const an = Math.atan2(y - 96, x - 58); base = base.map(v => v * (.72 + .62 * noise(an * 11 + 40, Math.hypot(x - 58, y - 96) * .09))); }
+        if (isP) { const sl = (x + 3 * Math.floor(y / 19)) % 23 < 1 || y % 19 === 5, sn = noise(x * .12, y * .16) > .56; base = sn ? [.66, .76, .88] : [.40, .48, .58].map(v => v * (.85 + .3 * noise(x * .5, y * .5))); if (sl && !sn) base = base.map(v => v * .6); }
+        let nx = (H(x - 1, y) - H(x + 1, y)) / 2, ny = (H(x, y - 1) - H(x, y + 1)) / 2; const L = Math.hypot(nx, ny, 1.1); nx /= L; ny /= L; const nz = 1.1 / L;
+        const moon = Math.max(0, nx * -.42 + ny * -.62 + nz * .66), pt = (lx, ly, lz) => { const ax = lx - x, ay = ly - y, az = lz - hgt[i], q = Math.hypot(ax, ay, az); return Math.max(0, (nx * ax + ny * ay + nz * az) / q); };
+        const bl = blue * pt(SEAT[0], SEAT[1], 16) * 1.5, wl = warm * pt(LAMP2[0], LAMP2[1], 26) * 1.5;
+        // 高いところの影
+        let sh = 1; for (let q = 1; q < 9; q++) if (H(x - Math.round(q * .7), y - q) > hgt[i] + q * .95 + 1) { sh = .45; break; }
+        const lit = [.17 + .62 * moon * sh + bl * .25 + wl * (isP ? .7 : 1.15), .20 + .70 * moon * sh + bl * .8 + wl * (isP ? .46 : .8), .34 + .86 * moon * sh + bl * 1.5 + wl * .38];
+        col = base.map((v, j) => v * lit[j]);
+        // 輪郭（水ぎわと、重なりの段差だけを暗く）
+        const e = [i - 1, i + 1, i - w, i + w].some(j => !mat[j] || (hgt[j] < hgt[i] - 5.5 && !(hair && mat[j] === mat[i]))); if (e) col = col.map((v, j) => v * [.42, .46, .58][j]);
+      } else {
+        // 水。体のまわりに波紋、上から月の光
+        const D = Math.max(0, dist[i]), n1 = noise(x * .045, y * .16), n2 = noise(x * .11 + 40, y * .42), n3 = noise(x * .3, y * 1.05 + 9);
+        const v = .35 + .5 * n1 + .28 * n2; col = [.012 + .022 * v, .036 + .066 * v, .09 + .135 * v];
+        const ring = Math.sin(D * .62 - n1 * 3.2) * Math.exp(-D / 13); if (ring > .14) col = col.map((q, j) => q + ring * [.07, .14, .22][j]);
+        if (n2 * .6 + n3 * .6 > .93) col = col.map((q, j) => q + [.05, .11, .17][j]);
+        if (H(x - 3, y - 5) > 2 || H(x - 2, y - 3) > 2) col = col.map(q => q * .5);
+        const gl = n3 > .52 ? 1.35 : .6; col = [col[0] + blue * .16 + warm * .52 * gl, col[1] + blue * .42 + warm * .32 * gl, col[2] + blue * .85 + warm * .10 * gl];
+        if (x > 70 && x < 235 && y > 105) for (const { q, a } of G) { let best = 9, bt = 0; q.forEach(s2 => { const [d, r, t] = seg(x, y, ...s2); if (d / r < best) { best = d / r; bt = t; } }); if (best < 1) { const k = a * (.38 + .62 * best ** 4); col = [col[0] + .22 * k, col[1] + .62 * k, col[2] + 1.05 * k]; } }
+      }
+      const vig = 1 - .5 * step(.55, 1.15, Math.hypot((x - 160) / 175, (y - 104) / 118)), th = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - .47) / 34;
+      for (let j = 0; j < 3; j++) px[i * 4 + j] = Math.round(clamp(Math.round((Math.pow(clamp(col[j] * vig), .82) + th) * 24) / 24) * 255);
+      px[i * 4 + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+    const dot = (col, ...ps) => { c.fillStyle = col; for (const [x, y, a = 1, b = 1] of ps) c.fillRect(x, y, a, b); };
+    // 閉じた目、鼻、口、ほおの赤み
+    dot('#3a2016', [56, 88], [57, 89, 1, 3], [56, 92], [56, 100], [57, 101, 1, 3], [56, 104]); dot('#b77a5a', [60, 96, 2, 1]); dot('#8f4a3c', [64, 95, 1, 3]); dot('rgba(230, 120, 110, .35)', [60, 88, 3, 3], [60, 102, 3, 3]);
+    // 肩の青い空席と、腕のうつった先へ流れる光の粒
+    const gl = c.createRadialGradient(82, 110, 0, 82, 110, 13); gl.addColorStop(0, 'rgba(225, 246, 255, .95)'); gl.addColorStop(.3, 'rgba(90, 185, 255, .7)'); gl.addColorStop(1, 'rgba(40, 130, 255, 0)'); c.fillStyle = gl; c.fillRect(69, 97, 26, 26);
+    for (let i = 0; i < 34; i++) { const t = i / 33 * .93, q = ghost(t)[2], o = 4 * (hash(i, 2) - .5); dot(i % 3 ? '#7cc9ff' : '#e6f7ff', [Math.round(q[3] + o), Math.round(q[4] + 3 + 4 * (hash(i, 1) - .5)), i % 4 ? 1 : 2, 1]); }
+    // 突堤の灯と、振り返ったカーボ
+    dot('#1c222e', [287, 106, 3, 12], [284, 117, 9, 2]); dot('#fff1b8', [286, 108, 5, 6]); dot('#ffb84a', [286, 108, 1, 6], [290, 108, 1, 6]); dot('#1c222e', [285, 106, 7, 2]);
+    c.fillStyle = 'rgba(5, 10, 24, .5)'; c.beginPath(); c.ellipse(268, 142, 9, 3, 0, 0, Math.PI * 2); c.fill();
+    Sprites.drawChar(c, 'hero', 260, 125, 16, { colors: S.party.map(id => comp(id).color), dir: 'left' });
+    raftManMemo = { memo, cvs };
+    return cvs;
+  }
   // 第 7 章の一枚絵 3 枚
   function drawPic7(g, W, H, id, rnd) {
     const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
     const ball = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
     if (id === 'c7_ikada') {
-      // 上から見た夜の海。眠っている人が、そのままいかだになっている。片腕が肩から腰へ移って、2 本の脚の横で 3 本目になり、
-      // その手の先が突堤に届いて橋になった（セカンド → サード）。もとの腕の跡から、移った向きに矢印を引く。遊んだ人の渡り方によらず、同じ絵
-      g.fillStyle = '#050a16'; g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(120, 160, 210, ${0.05 + 0.12 * rnd(i, 2)})`; g.fillRect(W * rnd(i), H * rnd(i, 1), 14 + 30 * rnd(i, 3), 1.2); }
-      const glow = g.createRadialGradient(W * 0.45, H / 2, 10, W * 0.45, H / 2, W * 0.55);
-      glow.addColorStop(0, 'rgba(130, 170, 220, .30)'); glow.addColorStop(1, 'rgba(130, 170, 220, 0)');
-      g.fillStyle = glow; g.fillRect(0, 0, W, H);
-      const k = Math.min(W / 480, H / 300), path = (d, col) => { g.fillStyle = col; g.fill(new Path2D(d)); };
-      const oval = (x, y, rx, ry, col, a = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, Math.PI * 2); g.fill(); };
-      const grad = (x0, x1, ...cs) => { const c = g.createLinearGradient(x0, 0, x1, 0); cs.forEach((v, i) => c.addColorStop(i / (cs.length - 1), v)); return c; };
-      g.save(); g.translate(W / 2 - 240 * k, H / 2 - 150 * k); g.scale(k, k);
-      const OUT = '#0e121c', TORSO = 'M120 114 Q132 105 154 112 L216 112 Q230 114 231 150 Q230 186 216 188 L154 188 Q132 195 120 186 Q110 150 120 114 Z';
-      const LEGS = [[[214, 126], [280, 106], [352, 100]], [[214, 146], [280, 143], [352, 142]]], ARM = [[214, 174], [290, 190], [394, 192]];
-      // 突堤（右）。先に小さな灯
-      g.save(); g.translate(0, 42);
-      path('M418 118 L480 112 L480 190 L418 182 Z', '#53677c'); path('M418 118 L480 112 L480 120 L418 126 Z', '#7f97ad'); for (const x of [438, 460]) { g.fillStyle = 'rgba(14, 20, 32, .5)'; g.fillRect(x, 116, 1.4, 72); }
-      const lampG = g.createRadialGradient(462, 128, 1, 462, 128, 34); lampG.addColorStop(0, 'rgba(255, 224, 150, .9)'); lampG.addColorStop(1, 'rgba(255, 224, 150, 0)'); g.fillStyle = lampG; g.fillRect(428, 94, 68, 68);
-      g.restore();
-      // 水に落ちる影
-      g.save(); g.translate(4, 8); g.globalAlpha = 0.5; path(TORSO, '#000'); for (const l of [...LEGS, ARM]) line(l, 30, '#000'); oval(84, 150, 30, 32, '#000'); g.restore();
-      // 板の継ぎ目（手足が、いかだの板になっている）
-      const seams = (pts, n) => { for (let i = 1; i <= n; i++) { const [p, q] = i / (n + 1) < 0.42 ? [pts[0], pts[1]] : [pts[1], pts[2]], x = pts[0][0] + (pts[2][0] - pts[0][0]) * i / (n + 1), t = (x - p[0]) / (q[0] - p[0]), y = p[1] + (q[1] - p[1]) * t; line([[x, y - 11], [x, y + 11]], 1.6, 'rgba(20, 14, 8, .6)'); } };
-      // もとからある脚 2 本
-      for (const l of LEGS) {
-        const [x, y] = l[2];
-        oval(x + 14, y, 13, 11, OUT); oval(x + 14, y, 11, 9, '#4a3524');                                   // 靴
-        line(l, 28, OUT); line(l, 25, grad(214, 352, '#36405a', '#4a4650', '#6d5334')); seams(l, 4);
-      }
-      // 3 本目：移ってきた腕。袖の色のまま、手が突堤に届いている
-      line(ARM, 27, OUT); line(ARM, 24, grad(222, 394, '#5b6b86', '#7488ad', '#7488ad')); seams(ARM, 5);
-      g.save(); g.translate(0, 42);
-      line([[392, 141], [392, 159]], 5, '#9cb2d6');
-      for (const [dy, len] of [[-7, 22], [-2.4, 26], [2.4, 26], [7, 21]]) line([[404, 150 + dy], [404 + len, 150 + dy * 1.5]], 5, '#d3a67c');
-      line([[402, 157], [412, 168]], 5.5, '#d3a67c'); oval(407, 150, 11, 10.5, '#d3a67c');
-      g.restore();
-      // 胴
-      path(TORSO, '#5b6b86'); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke(new Path2D(TORSO));
-      g.strokeStyle = 'rgba(14, 18, 28, .4)'; g.lineWidth = 1.5; g.stroke(new Path2D('M134 150 L206 150'));
-      // もとの腕の跡と、3 本目へ移った向きの矢印
-      g.save(); g.strokeStyle = '#7cc4ff'; g.lineWidth = 2; g.setLineDash([5, 5]); g.fillStyle = 'rgba(58, 160, 255, .14)';
-      const arm = new Path2D('M140 193 L172 220 L206 238 Q220 243 214 254 Q208 262 194 257 L158 239 L124 208 Q120 196 128 190 Z'); g.fill(arm); g.stroke(arm); g.restore();
-      g.strokeStyle = '#7cc4ff'; g.lineWidth = 4; g.lineCap = 'round'; g.stroke(new Path2D('M224 252 C262 262 296 250 300 218')); path('M302 205 L291 220 L309 223 Z', '#7cc4ff');
-      // 肩の空席
-      const seat = g.createRadialGradient(134, 188, 1, 134, 188, 25); seat.addColorStop(0, 'rgba(215, 242, 255, 1)'); seat.addColorStop(0.35, 'rgba(58, 160, 255, .8)'); seat.addColorStop(1, 'rgba(58, 160, 255, 0)');
-      g.fillStyle = seat; g.fillRect(108, 162, 52, 52);
-      // おなかに置いた腕（画面の上）
-      oval(194, 140, 8, 10, '#d3a67c', 0.2);
-      line([[136, 121], [172, 98], [190, 128]], 24, OUT); line([[136, 121], [172, 98], [190, 128]], 21, '#7488ad');
-      // 頭と、青いマフラー
-      line([[102, 150], [110, 150]], 20, '#c39a72');
-      oval(76, 150, 28, 30, '#4d3522'); oval(85, 150, 21, 23, '#d3a67c');
-      path('M70 122 Q88 128 81 140 Q84 148 78 153 Q83 163 76 170 Q74 176 70 178 Q50 170 50 150 Q50 130 70 122 Z', '#5a3f29');
-      g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.8; g.stroke(new Path2D('M88 137 Q91.5 141 88 145 M88 155 Q91.5 159 88 163 M99 146.5 Q100.5 150 99 153.5'));
-      line([[115, 134], [119, 150], [115, 166]], 15, '#2f7fe0'); line([[115, 164], [100, 188], [104, 212]], 12, '#2f7fe0'); line([[101, 214], [107, 211]], 12, '#9cc8ff');
-      g.strokeStyle = 'rgba(16, 50, 110, .5)'; g.lineWidth = 1.5; g.stroke(new Path2D('M113 134 Q116 150 112 166'));
-      g.restore();
+      g.imageSmoothingEnabled = false; g.drawImage(raftManPic(), 0, 0, W, H);
       return;
     }
     if (id === 'c7_yubi') {
