@@ -1053,6 +1053,36 @@
     const p = spots.find(([x, y]) => free(x, y));
     if (p) [b.x, b.y] = p;
   }
+  // つかんでいる木箱（目の前にあるあいだだけ。横を向く・箱が割れる・氷室に入ると、はなす）
+  const frontCrate = () => crateAt(S.x + DIRS[S.dir][0], S.y + DIRS[S.dir][1]);
+  const grabbed = () => { if (UI.grab && UI.grab !== frontCrate()) UI.grab = null; return UI.grab || null; };
+  // 木箱を置けないマス（壁・ほかの箱・出口や人・坂の入口）
+  const crateStop = (x, y) => !passableTile(tileAt(x, y)) || crateAt(x, y) || eventAt(x, y) || (map().noCrate || []).some(([a, b]) => a === x && b === y);
+  function toggleGrab(b) {
+    UI.grab = grabbed() ? null : b; Sound.se('blip');
+    if (UI.grab && (UI.grabTip = (UI.grabTip || 0) + 1) <= 2) flash('木箱をつかんだ。うしろへ進むと、引っ張れる');   // 案内は、はじめの 2 回だけ
+  }
+  // うしろへ 1 マス下がりながら、目の前の箱を引く。向きは変えない
+  function pullCrate(b, dx, dy) {
+    const nx = S.x + dx, ny = S.y + dy;
+    if (!passableTile(tileAt(nx, ny)) || crateAt(nx, ny) || eventAt(nx, ny) || crateStop(S.x, S.y)) { UI.held = null; return flash('ここでは、これ以上引っ張れない', 'bad'); }
+    const ox = S.x, oy = S.y;
+    UI.move = { fx: ox, fy: oy, t0: performance.now() };
+    UI.slide = { b, fx: b.x, fy: b.y, t0: UI.move.t0 };
+    b.x = ox; b.y = oy; S.x = nx; S.y = ny;
+    palStep(ox, oy);
+    checkCrates();
+    save();
+  }
+  // 箱を動かしたあと：日よけがなくなって日に当たる箱も、ここで割れる
+  function checkCrates() {
+    const broken = SL.broken(map(), box());
+    if (!broken.length) return;
+    UI.held = null; UI.grab = null; Sound.se('hurt');
+    const where = broken.some(o => SL.hot(map(), o.x, o.y)) ? 'ランプのそばで' : '日に当たって';
+    message([T('白い札の木箱が{0}温まり、中のかけらが割れた！', tr(where)), broken.length > 1 ? T('（{0} 箱。つんとしたにおいが広がる。……箱は、坂の上に戻された）', broken.length) : '（つんとしたにおいが広がる。……箱は、坂の上に戻された）'],
+      () => { broken.forEach(o => { o.x = -1; }); broken.forEach(crateHome); save(); });
+  }
   function pushCrate(b, dx, dy) {
     const bx = b.x + dx, by = b.y + dy, ch = tileAt(bx, by);
     if (ch === '氷') {
@@ -1062,19 +1092,16 @@
       if (n === all.length) S.flags.c6_boxes = true;   // 場面の途中で閉じても、柵が開いたままになるように
       Sound.se('chest'); save(); refreshHud();
       if (n === all.length) { UI.held = null; playScene('c6_boxes_done', () => refreshHud()); }
-      else flash(T('白い札の木箱を、氷室に入れた（{0}/{1}）', n, all.length));
+      else { flash(T('白い札の木箱を、氷室に入れた（{0}/{1}）', n, all.length)); checkCrates(); }
       return true;
     }
-    if (!passableTile(ch) || crateAt(bx, by) || eventAt(bx, by) || (map().noCrate || []).some(([x, y]) => x === bx && y === by)) return false;
-    b.x = bx; b.y = by;
-    // 動かした箱のほかに、日よけがなくなって日に当たる箱もある
-    const broken = box().filter(o => SL.breaks(map(), box(), o));
-    if (broken.length) {
-      UI.held = null; Sound.se('hurt');
-      const where = broken.some(o => SL.hot(map(), o.x, o.y)) ? 'ランプのそばで' : '日に当たって';
-      message([T('白い札の木箱が{0}温まり、中のかけらが割れた！', tr(where)), broken.length > 1 ? T('（{0} 箱。つんとしたにおいが広がる。……箱は、坂の上に戻された）', broken.length) : '（つんとしたにおいが広がる。……箱は、坂の上に戻された）'],
-        () => { broken.forEach(o => { o.x = -1; }); broken.forEach(crateHome); save(); });
+    if (crateStop(bx, by)) {
+      if (UI.held) { UI.held = null; flash('これ以上は押せない。「話す・調べる」でつかむと、引っ張れる', 'bad'); }
+      return false;
     }
+    UI.slide = { b, fx: b.x, fy: b.y, t0: 0 };
+    b.x = bx; b.y = by;
+    checkCrates();
     save();
     return true;
   }
@@ -1088,7 +1115,7 @@
   }
   // 箱に囲まれてトコのところへ行けないときのために、メニューからも戻せる。カーボは入口に立つ
   function slopeRestart() {
-    [S.x, S.y] = [11, 2]; S.dir = 'left'; UI.move = null; UI.held = null;
+    [S.x, S.y] = [11, 2]; S.dir = 'left'; UI.move = null; UI.held = null; UI.grab = null;
     slopeHome(); save(); render(); message('（トコに頼んで、木箱を坂の上に戻してもらった）');
   }
   const slopeOn = () => S.map === 'slope' && S.flags.c6_peruo1 && !S.flags.c6_boxes;
@@ -1101,7 +1128,12 @@
       if (m.grid[y][x] === '陽' && !SL.sunny(m, bs, x, y)) { ctx.fillStyle = 'rgba(20, 40, 30, .42)'; ctx.fillRect(px, py, TILE, TILE); }
       if (SL.hot(m, x, y) && !Sprites.SOLID.has(m.grid[y][x])) { ctx.fillStyle = 'rgba(255, 170, 70, .32)'; ctx.fillRect(px, py, TILE, TILE); }
     }
-    for (const b of bs) if (!b.done) Sprites.drawChar(ctx, b.k === 'B' ? 'crateBPO' : 'crateDTBP', (b.x - camX) * TILE, (b.y - camY) * TILE, TILE);
+    const sl = UI.slide && UI.move && UI.slide.t0 === UI.move.t0 ? UI.slide : null, t = sl ? Math.min(1, (performance.now() - sl.t0) / STEP_MS) : 1, held = grabbed();
+    for (const b of bs) if (!b.done) {
+      const mv = sl && sl.b === b, px = ((mv ? sl.fx + (b.x - sl.fx) * t : b.x) - camX) * TILE, py = ((mv ? sl.fy + (b.y - sl.fy) * t : b.y) - camY) * TILE;
+      Sprites.drawChar(ctx, b.k === 'B' ? 'crateBPO' : 'crateDTBP', px, py, TILE);
+      if (b === held) { ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.strokeRect(px + 1.5, py + 1.5, TILE - 3, TILE - 3); }
+    }
   }
 
   function mapCanvas() {
@@ -1231,6 +1263,9 @@
     }
     drawChain(camX, camY);
     if (S.map === 'slope') drawSlope(camX, camY);
+    // 木箱の前では、ボタンの文字を「つかむ／はなす」に替える
+    const ab = document.querySelector('.abtn'), al = busy() || !frontCrate() ? '' : grabbed() ? 'はなす' : 'つかむ';
+    if (ab && (ab.dataset.label || '') !== al) { ab.dataset.label = al; ab.innerHTML = T(al || '話す<br>調べる'); }
     drawPals(camX, camY, colors);
     Sprites.drawChar(ctx, 'hero', (hx - camX) * TILE, (hy - camY) * TILE, TILE, { colors, dir: S.dir });
     drawGoalMarks(camX, camY);
@@ -1270,6 +1305,10 @@
 
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   function tryMove(dir) {
+    // 木箱をつかんでいるとき：うしろへは引く。前へは押す。横へ動くと、はなす
+    const gr = grabbed();
+    if (gr && DIRS[dir][0] === -DIRS[S.dir][0] && DIRS[dir][1] === -DIRS[S.dir][1]) return pullCrate(gr, ...DIRS[dir]);
+    if (gr && dir !== S.dir) UI.grab = null;
     const prevDir = S.dir;
     S.dir = dir;
     const [dx, dy] = DIRS[dir], nx = S.x + dx, ny = S.y + dy;
@@ -1287,6 +1326,8 @@
     }
     if (ev) { UI.held = null; return trigger(ev); }
     const cr = crateAt(nx, ny);
+    // 横から木箱のほうへ進むと、まずそちらを向く（向きを変えるつもりで、日なたへ押してしまわないように）
+    if (cr && prevDir !== dir) { UI.held = null; return; }
     if (cr) {
       if (!pushCrate(cr, dx, dy)) return;
     }
@@ -1297,6 +1338,7 @@
       return;
     }
     UI.move = { fx: S.x, fy: S.y, t0: performance.now() };
+    if (cr && UI.slide) UI.slide.t0 = UI.move.t0;
     const ox = S.x, oy = S.y;
     S.x = nx; S.y = ny;
     moveShadow(dx, dy);
@@ -1327,6 +1369,8 @@
     const [dx, dy] = DIRS[S.dir], fx = S.x + dx, fy = S.y + dy;
     const ev = eventAt(fx, fy, 'bump');
     if (ev) return trigger(ev);
+    const cr = crateAt(fx, fy);
+    if (cr) return toggleGrab(cr);
     const ins = resolve(map().inspect && map().inspect[tileAt(fx, fy)], S.flags);
     if (ins) {
       if (ins.rest) {
@@ -1376,7 +1420,7 @@
     // 連鎖の仕掛けは、入りなおすとはじめから。坂の箱は、坂の上に戻す
     if (from !== S.map && chainOn()) { S.c6c = S.c6c || {}; S.c6c[chainKey()] = CH.init(chainArea()); }
     if (S.map === 'slope' && from !== 'slope' && !S.flags.c6_boxes) slopeHome();
-    UI.move = null; UI.steps = 0; UI.shadow = null; UI.trail = null;
+    UI.move = null; UI.steps = 0; UI.shadow = null; UI.trail = null; UI.grab = null; UI.slide = null;
     save();
     render();
     enterScene();

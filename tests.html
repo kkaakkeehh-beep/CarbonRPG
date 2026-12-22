@@ -526,10 +526,10 @@
       const evAt = (x, y) => (m.events || []).some(e => e.x === x && e.y === y && (!e.when || e.when(f)));
       const crateWall = (x, y) => Sprites.SOLID.has(cell(x, y)) && cell(x, y) !== '氷' || evAt(x, y) || standAt.includes(x + ',' + y) || m.noCrate.some(p => p[0] === x && p[1] === y);
       const walkWall = (x, y) => Sprites.SOLID.has(cell(x, y)) || standAt.includes(x + ',' + y);
-      // マスを番号にして、押す回数の幅優先で探す（カーボの位置は、歩いて行ける範囲の代表のマスにまとめる）
-      const N = W * Hh, SUN = new Uint8Array(N), EAST = new Uint8Array(N), HOT = new Uint8Array(N), ICE = new Uint8Array(N), CW = new Uint8Array(N), WW = new Uint8Array(N);
+      // マスを番号にして、押す・引く回数の幅優先で探す（カーボの位置は、歩いて行ける範囲の代表のマスにまとめる）
+      const N = W * Hh, SUN = new Uint8Array(N), EAST = new Uint8Array(N), HOT = new Uint8Array(N), ICE = new Uint8Array(N), CW = new Uint8Array(N), WW = new Uint8Array(N), EV = new Uint8Array(N);
       for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0, c = cell(x, y);
-        SUN[i] = c === '陽'; EAST[i] = cell(x + 1, y) === 'T'; HOT[i] = SL.hot(m, x, y); ICE[i] = c === '氷'; CW[i] = crateWall(x, y); WW[i] = walkWall(x, y); }
+        SUN[i] = c === '陽'; EAST[i] = cell(x + 1, y) === 'T'; HOT[i] = SL.hot(m, x, y); ICE[i] = c === '氷'; CW[i] = crateWall(x, y); WW[i] = walkWall(x, y); EV[i] = evAt(x, y); }
       function solve(crates0, opt = {}) {
         const DD = [1, -1, W, -W], occ = new Uint8Array(N), mark = new Int32Array(N), q = new Int32Array(N); let stamp = 0;
         const put = (B, D, v) => { for (const i of B) occ[i] = v; for (const i of D) occ[i] = v; };
@@ -546,14 +546,16 @@
             if (!B.length) return depth;
             put(B, D, 1); reach(p);
             const mv = [];
-            for (const [arr, isB] of [[B, true], [D, false]]) for (const c of arr) for (const d of DD) { const t = c + d; if (mark[c - d] === stamp && !occ[t] && !CW[t] && (isB || !ICE[t])) mv.push([c, t, isB]); }
+            for (const [arr, isB] of [[B, true], [D, false]]) for (const c of arr) for (const d of DD) { const t = c + d; if (mark[c - d] === stamp && !occ[t] && !CW[t] && (isB || !ICE[t])) mv.push([c, t, isB, c]);
+              // 引く：箱の前（t）に立って、うしろ（z）へ 1 マス下がる
+              const z = t + d; if (!opt.noPull && mark[t] === stamp && !WW[z] && !occ[z] && !CW[t] && !EV[z]) mv.push([c, t, isB, z]); }
             put(B, D, 0);
-            for (const [c, t, isB] of mv) {
+            for (const [c, t, isB, np] of mv) {
               const mvd = a => a.map(i => i === c ? t : i).sort((a, b) => a - b);
               const nB = !isB ? B : ICE[t] ? B.filter(i => i !== c) : mvd(B), nD = isB ? D : mvd(D);
-              put(nB, nD, 1); const bad = nB.some(breaks), mn = bad ? 0 : reach(c); put(nB, nD, 0);
+              put(nB, nD, 1); const bad = nB.some(breaks), mn = bad ? 0 : reach(np); put(nB, nD, 0);
               if (bad) continue;
-              const k = key(nB, nD, mn); if (!seen.has(k)) { seen.add(k); nf.push([nB, nD, c]); }
+              const k = key(nB, nD, mn); if (!seen.has(k)) { seen.add(k); nf.push([nB, nD, np]); }
             }
             if (seen.size > 2.5e6) return 'capped';
           }
@@ -567,17 +569,20 @@
         for (const p of standAt) { const [x, y] = p.split(',').map(Number); if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => sn.has((x + dx) + ',' + (y + dy)))) bad.push(`(${p}) のテンポかトコに話しかけられない`); } }
       const cr = SL.init(), n = solve(cr);
       if (n === null || n === 'capped') bad.push('割らずに全部入れられない');
-      else if (n < 35) bad.push(`簡単すぎる（${n} 回押せば終わる）`);
+      else if (n < 35) bad.push(`簡単すぎる（${n} 回動かせば終わる）`);
       // 何箱か氷室に入れてから、やり直しで戻しても解ける
       for (const gone of [[0], [1], [2], [0, 1], [0, 2], [1, 2]]) { const r = solve(cr.map((c, i) => ({ ...c, done: gone.includes(i) }))); if (typeof r !== 'number') bad.push(`箱 ${gone.map(i => i + 1).join('・')} を入れたあとにやり直すと解けない`); }
       if (solve(cr.filter(c => c.k === 'B')) !== null) bad.push('青い札の箱がなくても解ける');
       if (solve(cr, { noShade: true }) !== null) bad.push('木箱が影を落とさなくても解ける（日よけにする意味がない）');
       // ゲームの決まり（SLOPE.sunny・breaks）と、ここでの決まりが同じ
       if (!SL.sunny(m, [], 1, 5) || SL.sunny(m, [{ x: 2, y: 5, done: false }], 1, 5)) bad.push('日なたと影の決まり');
+      { const c = (x, y, k) => ({ x, y, k, done: false }), row = [c(3, 5, 'B'), c(4, 5, 'B')];
+        if (SL.broken(m, row).length !== 2) bad.push('日よけの箱が割れて消えたとき、その影にいた箱が続けて割れない');
+        if (SL.broken(m, [...row, c(5, 5, 'D')]).length) bad.push('青い札の箱の影が、日よけにならない'); }
       if (!SL.breaks(m, [], { x: 1, y: 7, k: 'B', done: false }) || SL.breaks(m, [], { x: 1, y: 7, k: 'D', done: false })) bad.push('ランプのそばで割れる決まり');
       for (const c of cr) if (SL.breaks(m, cr, c) || Sprites.SOLID.has(cell(c.x, c.y))) bad.push(`箱 (${c.x},${c.y}) のはじめの場所`);
       for (const id of ['crateBPO', 'crateDTBP', 'tempo', 'toko']) if (!Sprites.CHAR_IDS.includes(id)) bad.push(`絵 ${id} がない`);
-      check(`第6章：坂の白い札の木箱を、青い札の箱を日よけにして、割らずに全部氷室へ入れられる（いちばん少なくて ${n} 回押す）`, !bad.length, bad.join('\n'));
+      check(`第6章：坂の白い札の木箱を、青い札の箱を日よけにして、割らずに全部氷室へ入れられる（いちばん少なくて ${n} 回、押すか引く）`, !bad.length, bad.join('\n'));
     }
 
     // ---- 第 5 章：分液区の 3 つの部屋が、どれも解ける（pH の決まりと、扉の前に鍵の住人を立たせられること） ----

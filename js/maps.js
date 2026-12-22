@@ -238,6 +238,12 @@ const Maps = (() => {
       return !(m.grid[y][x + 1] === 'T' || crates.some(c => !c.done && c.x === x + 1 && c.y === y));
     },
     breaks(m, crates, c) { return c.k === 'B' && !c.done && (SLOPE.hot(m, c.x, c.y) || SLOPE.sunny(m, crates, c.x, c.y)); },
+    // 割れる箱をみんな返す。割れた箱は坂の上へ戻って影も消えるので、その影にいた箱も続けて割れる
+    broken(m, crates) {
+      const out = [];
+      for (let more = true; more;) { const rest = crates.filter(c => !out.includes(c)), hit = rest.filter(c => SLOPE.breaks(m, rest, c)); out.push(...hit); more = hit.length > 0; }
+      return out;
+    },
     init: () => SLOPE.crates.map(c => ({ ...c, done: false })),
   };
 
