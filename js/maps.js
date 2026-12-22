@@ -145,9 +145,11 @@ const Maps = (() => {
   };
   const CHAIN = {
     vial: { b: 'BHT の小瓶', t: 'テンポの小瓶' },
+    // answer：テンポが最後に教える渡し方（game.js の HINT と同じ）
     areas: {
       // 5-1 油の小道（人。空気あり）
       lane: {
+        answer: [['8,3', 'b'], ['8,5', 'b']],
         map: 'lane', flag: 'c6_lane', after: 'c6_toko', bht: 2, tempo: 0, limit: 2, people: true, done: 'c6_lane_done',
         stand: { tempo: [16, 4], toko: [16, 6] },
         nodes: {
@@ -173,12 +175,14 @@ const Maps = (() => {
       },
       // 5-2 地下の油蔵（樽。空気なし）
       chika: {
+        answer: [['4,2', 't'], ['7,2', 't'], ['3,3', 't']],
         map: 'chika', flag: 'c6_chika', after: 'c6_lane', bht: 0, tempo: 3, limit: 5, done: 'c6_chika_done',
         stand: { tempo: [12, 5], toko: [11, 5] },
         origin: [2, 2], rows: ['wwwswwmwimwww', 'wwwwwiwwwiwww'],
       },
       // 5-3 油倉の前庭（樽。大文字はふたの開いた樽＝空気あり、小文字はふたの閉じた樽＝空気なし）
       kuramae: {
+        answer: [['9,3', 't'], ['6,4', 'b'], ['10,4', 't']],
         map: 'kuramae', flag: 'c6_kuramae', after: 'c6_chika', bht: 1, tempo: 2, limit: 6, done: 'c6_kuramae_done',
         stand: { tempo: [13, 6], toko: [14, 6] },
         origin: [2, 3], rows: ['WWWIWWSwwwwww', 'WWWWWWwMwiwww'],

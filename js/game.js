@@ -972,10 +972,18 @@
     if (res.result === 'win') return message(lines, () => playScene(A.done, () => { save(); refreshHud(); }));
     message(lines);
   }
+  // やり直した回数（小瓶を使ってからのやり直しだけ）。増えるほど、テンポのヒントが具体的になる
+  const chainTries = k => (S.c6f && S.c6f[k]) || 0;
+  function chainRestart(k) {
+    const used = S.c6c && S.c6c[k] && Object.keys(S.c6c[k].prot).length > 0;
+    S.c6c = S.c6c || {}; S.c6c[k] = CH.init(CH.areas[k]);
+    if (used) { S.c6f = S.c6f || {}; S.c6f[k] = chainTries(k) + 1; }
+    return used && chainTries(k) < HINT[k].length;   // 新しいヒントが増えたか
+  }
   function chainReset() {
-    const k = chainKey(); S.c6c[k] = CH.init(CH.areas[k]);
+    const more = chainRestart(chainKey());
     save(); refreshHud(); render();
-    message(chainArea().people ? '（トコがみんなに紅茶を配って、はじめに戻った）' : '（樽を冷やして、はじめに戻った）');
+    message([chainArea().people ? '（トコがみんなに紅茶を配って、はじめに戻った）' : '（樽を冷やして、はじめに戻った）', ...(more ? ['テンポ「ひとつ、気づいたことがある。困ったら、わしに話しかけるんじゃ」'] : [])]);
   }
   // テンポとトコ：第 6 章のあいだ、カーボのうしろを歩く。仕掛けの場所では、入口に立つ
   const pals = () => S.flags.ch6 && !S.flags.c6_boss ? ['tempo', 'toko'].filter(id => S.flags['c6_' + id]) : [];
@@ -985,15 +993,25 @@
     return st ? pals().map(id => ({ x: st[id][0], y: st[id][1], sprite: id, on: 'bump', pal: id })) : [];
   }
   const HINT = {
-    lane: ['テンポ「『!』の出ている人は、次のひと息でうつる。……じゃが、その先に誰がおるかも、見ておくんじゃ」', 'テンポ「二重結合が 1 つだけの人は、ひと息ぶん、もちこたえる。急ぐのは、どちらかの？」'],
-    chika: ['テンポ「トルエンの樽は、壁になる。半分だけの壁でも、残りの半分をふさげば、そこで止まる」', 'テンポ「メタクリル酸メチルの樽は、ひと息ぶん遅い。その遅れを、うまく使うんじゃ」'],
-    kuramae: ['テンポ「ふたの開いた樽にはトコの BHT、閉じた樽にはわしの一族じゃ。数が足りるように、どこでふさぐかを先に決めるんじゃ」', 'テンポ「『!』が出てからでは、間に合わんこともある。先回りして渡してもよいのじゃぞ」'],
+    // 連鎖の 3 か所：やり直した回数ごとのヒント（最後は、小瓶を渡す順番をぜんぶ教える。maps.js の answer と同じ）
+    lane: [['テンポ「『!』の出ている人は、次のひと息でうつる。……じゃが、その先に誰がおるかも、見ておくんじゃ」', 'テンポ「二重結合が 1 つだけの人は、ひと息ぶん、もちこたえる。急ぐのは、どちらかの？」'],
+      ['テンポ「うつっても、その先に誰もおらん人がおる。その人は、トコに手当てを任せるんじゃ」'],
+      ['テンポ「1 本目は、アマニ油の絵描きじゃ。あの人の先には、料理人と家具職人が並んでおる」'],
+      ['テンポ「1 本目は、アマニ油の絵描き。2 本目は、オリーブ油売りじゃ」', 'テンポ「干物屋のおじいさんは、のまれても、その先に誰もおらん。トコが手当てしてくれる」']],
+    chika: [['テンポ「トルエンの樽は、壁になる。半分だけの壁でも、残りの半分をふさげば、そこで止まる」', 'テンポ「メタクリル酸メチルの樽は、ひと息ぶん遅い。その遅れを、うまく使うんじゃ」'],
+      ['テンポ「トルエンの樽の真上に小瓶を入れてみよ。上と下の段が、いっぺんにふさがる」'],
+      ['テンポ「1 本目は、上の段じゃ。赤い樽の、すぐ左に入れるんじゃ」'],
+      ['テンポ「1 本目は、上の段の、赤い樽のすぐ左」', 'テンポ「2 本目は、下の段のトルエンのうち、左のほうの真上」', 'テンポ「3 本目は、下の段の、左から 2 番目じゃ」']],
+    kuramae: [['テンポ「ふたの開いた樽にはトコの BHT、閉じた樽にはわしの一族じゃ。数が足りるように、どこでふさぐかを先に決めるんじゃ」', 'テンポ「『!』が出てからでは、間に合わんこともある。先回りして渡してもよいのじゃぞ」'],
+      ['テンポ「『!』の樽だけを追っても、間に合わん。2 本目は、まだ『!』の出ておらん樽に、先回りじゃ」'],
+      ['テンポ「1 本目は、上の段じゃ。赤い樽のすぐ右に、わしの小瓶を入れるんじゃ」'],
+      ['テンポ「1 本目は、上の段の、赤い樽のすぐ右に、わしの小瓶」', 'テンポ「2 本目は、下の段の、左から 5 番目に、トコの BHT」', 'テンポ「3 本目は、下の段の、トルエンのすぐ左に、わしの小瓶じゃ」']],
     slope: ['テンポ「朝日は東から差しておる。木と木箱の西どなりは、影になるの」', 'テンポ「青い札の箱は、日なたに置いても割れん。……日よけになると思わんか」'],
   };
   function palTalk(id) {
     UI.held = null;
     const k = S.map === 'slope' ? 'slope' : chainKey();
-    if (id === 'tempo') return message(HINT[k]);
+    if (id === 'tempo') return message(k === 'slope' ? HINT.slope : HINT[k][Math.min(chainTries(k), HINT[k].length - 1)]);
     if (k === 'slope') return askSlopeReset();
     message('トコ「はじめから、やり直す？」', () => { UI.choice = [{ t: 'はじめからやり直す', fn: chainReset }, { t: 'このまま続ける' }]; renderOverlay(); });
   }
@@ -1418,7 +1436,7 @@
     if (MAPS[S.map].layer && !MAPS[from].layer) enterDistrict();
     if (MAPS[from].layer && !MAPS[S.map].layer && S.c5x) S.c5x.follow = null;
     // 連鎖の仕掛けは、入りなおすとはじめから。坂の箱は、坂の上に戻す
-    if (from !== S.map && chainOn()) { S.c6c = S.c6c || {}; S.c6c[chainKey()] = CH.init(chainArea()); }
+    if (from !== S.map && chainOn()) chainRestart(chainKey());
     if (S.map === 'slope' && from !== 'slope' && !S.flags.c6_boxes) slopeHome();
     UI.move = null; UI.steps = 0; UI.shadow = null; UI.trail = null; UI.grab = null; UI.slide = null;
     save();

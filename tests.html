@@ -486,6 +486,8 @@
         if (wins < want[key][0] || wins > want[key][1]) bad.push(`止まる渡し方が ${wins} 通り（${want[key].join('〜')} 通りのはず）`);
         if (pn > 0.55) bad.push(`「!」の相手にでたらめに渡しても ${Math.round(pn * 100)}% 止まる`);
         if (wins / total > 0.08) bad.push(`でたらめでも ${Math.round(wins / total * 100)}% の渡し方で止まる`);
+        // テンポが最後に教える渡し方で、止まる
+        { const s2 = clone(st0); let r = null; for (const [id, v] of A.answer) { if (r || !CH.open(A, s2, id) || !CH.fits(A, id, v)) { r = 'bad'; break; } r = CH.give(A, s2, id, v).result; } if (r !== 'win') bad.push('テンポの教える渡し方で止まらない'); }
         // 小瓶を渡さずに放っておくと、止まらない
         const idle = clone(st0); while (CH.live(A, idle) && idle.red.length <= A.limit) CH.breathe(A, idle);
         if (idle.red.length <= A.limit) bad.push('放っておいても止まる');
