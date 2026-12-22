@@ -92,7 +92,6 @@ const GameData = (() => {
   const HP_PER_LV = 4;
 
   // 敵。atk = 不正解のときに受けるダメージ、exp / money = 倒したときの報酬
-  const C7 = [1];
   const ENEMIES = {
     tutorial: {
       name: 'メソ団員', sprite: 'meso', hp: 20, atk: 4, exp: 5, money: 30,
@@ -424,36 +423,35 @@ const GameData = (() => {
       ],
     },
     // ================= 第 7 章 =================
-    // chs: 第 7 章の問題（88 問）ができるまでの仮。できたら C7 を [7] にする
     // 氷の棚：海から飛んでくる、はぐれた酸たち
     c7Proton: {
-      name: 'はぐれプロトン', sprite: 'c7Proton', hp: 50, atk: 11, exp: 21, money: 140, ch: 7, chs: C7,
+      name: 'はぐれプロトン', sprite: 'c7Proton', hp: 50, atk: 11, exp: 21, money: 140, ch: 7,
       start: '電子対、余ってない？ どこでもいい、くっつかせて！',
       hit: ['うわっ、受け取ってもらえた……', 'あれ、落ち着いちゃう……？'], miss: ['そこ、もーらい！', 'つかまえた！ もう離れないよ'],
       win: '……水のところに、入れてもらえた……。',
     },
     c7HF: {
-      name: 'フッ化水素', sprite: 'c7HF', hp: 54, atk: 12, exp: 22, money: 150, ch: 7, chs: C7,
+      name: 'フッ化水素', sprite: 'c7HF', hp: 54, atk: 12, exp: 22, money: 150, ch: 7,
       start: '弱い酸だと思って、油断したかい？ ガラスだって溶かすんだよ',
       hit: ['……水の中だと、本気が出ないな', 'ぐっ、となりのフッ化物につかまった'], miss: ['ほら、しみこんだ', '強さと、こわさは、別のものさ'],
       win: '……カルシウムのところで、固まっちゃった……。',
     },
     c7BF3: {
-      name: '三フッ化ホウ素', sprite: 'c7BF3', hp: 56, atk: 11, exp: 22, money: 150, ch: 7, chs: C7,
+      name: '三フッ化ホウ素', sprite: 'c7BF3', hp: 56, atk: 11, exp: 22, money: 150, ch: 7,
       start: '電子が 2 つ足りないんだ。……きみの、貸してくれない？',
       hit: ['エーテルさんが、貸してくれるって……', 'そこは、あいてないの？'], miss: ['もーらった！', 'ルイス酸って、そういうものさ'],
       win: '……電子対を、もらえた。もう、足りてる……。',
     },
     // 中ボス：マジック（劇場の裏）。出題は酸と塩基
     magicBoss: {
-      name: 'マジック', sprite: 'magic', hp: 120, atk: 12, exp: 45, money: 300, ch: 7, chs: C7, tag: 'acid', mid: true,
+      name: 'マジック', sprite: 'magic', hp: 120, atk: 12, exp: 45, money: 300, ch: 7, tag: 'acid', mid: true,
       start: 'それでは本日の、最後の演目。種も仕掛けも、ございます！',
       hit: ['おっと、種を見破られました', 'お見事！ ……拍手は、いただけますか'], miss: ['はい、消えました！', 'よそ見は、いけませんよ'],
       win: '……おや。帽子の中が、からっぽだ',
     },
     // ボス：アンチモン。攻撃はしない（間違えると、カーボの手がほどけかける）。HP 50% で、出題がカルボカチオンに変わる
     antimon: {
-      name: 'アンチモン', sprite: 'antimon', hp: 290, atk: 12, exp: 140, money: 0, ch: 7, chs: C7, boss: true,
+      name: 'アンチモン', sprite: 'antimon', hp: 290, atk: 12, exp: 140, money: 0, ch: 7, boss: true,
       start: '気がすむまで、つきあうよ',
       missText: 'カーボの手が、ほどけかけた。（HP −{0}）',
       hit: ['そのとおりだ', '正しい', 'よく知っているね'], miss: ['手が、ゆるんでいるよ。……気をつけて'],

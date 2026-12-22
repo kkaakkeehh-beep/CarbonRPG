@@ -83,7 +83,7 @@
       if (!q.explain && !q.anyOk) bad.push(`${q.id}: 解説がない`);
     }
     check(`問題データの形式（${Questions.LIST.length} 問）`, !bad.length, bad.join('\n'));
-    for (const ch of [1, 2, 3, 4, 5, 6]) for (let d = 1; d <= 4; d++) {
+    for (const ch of [1, 2, 3, 4, 5, 6, 7]) for (let d = 1; d <= 4; d++) {
       const n = Questions.pickSet(ch, d).filter(q => !q.special).length;
       check(`第${ch}章・${Questions.DIFFS[d].name}: 20 問以上（${n} 問）`, n >= 20, `${n} 問`);
     }
@@ -148,6 +148,18 @@
       if (p1 < 6) c6Bad.push(`難易度 ${d} のペルオ（1 回目）の分野: ${p1} 問`);
     }
     check('第6章: 分野・段階ごとの問題数', !c6Bad.length, c6Bad.join('\n'));
+    // 第 7 章：酸と塩基（acid）・脱離基とルイス酸（leave）・カルボカチオン（cation）が各難易度にあり、マジック（いまの難易度と 1 つ下）とアンチモン（いまと 1 つ上）の出題が足りる
+    check('第7章の問題すべてに tag（acid / leave / cation）', Questions.LIST.filter(q => q.ch === 7).every(q => ['acid', 'leave', 'cation'].includes(q.tag)), '');
+    const c7Bad = [];
+    for (let d = 1; d <= 4; d++) {
+      const n = (tag, ds) => Questions.LIST.filter(q => q.ch === 7 && q.tag === tag && ds.includes(q.diff)).length;
+      if (n('acid', [d, Math.max(1, d - 1)]) < 8) c7Bad.push(`難易度 ${d} のマジック: ${n('acid', [d, Math.max(1, d - 1)])} 問`);
+      for (const tag of ['leave', 'cation']) if (n(tag, [d, Math.min(4, d + 1)]) < 7) c7Bad.push(`難易度 ${d} のアンチモン（${tag}）: ${n(tag, [d, Math.min(4, d + 1)])} 問`);
+      // 正解だけが長くて、読まずに当たる問題が多すぎないか
+      const qs = Questions.pickSet(7, d), long = qs.filter(q => q.choices[q.a].length > Math.max(...q.choices.filter((_, i) => i !== q.a).map(c => c.length))).length;
+      if (long > qs.length * 0.4) c7Bad.push(`難易度 ${d}: 正解がいちばん長い問題が ${long} 問`);
+    }
+    check('第7章: 分野ごとの問題数・選択肢の長さ', !c7Bad.length, c7Bad.join('\n'));
     const smiBad = [];
     for (const q of Questions.LIST.filter(q => q.smiles)) {
       SmilesDrawer.parse(q.smiles, () => {}, () => smiBad.push(`${q.id}: ${q.smiles}`));
@@ -775,6 +787,8 @@
       "Cl/C=C/Cl": [[1, 2, 0, 3, "trans"]],
       "O=C(/C=C/c1ccccc1)/C=C/c1ccccc1": [[2, 3, 1, 4, "trans"], [10, 11, 1, 12, "trans"]],
       "O=C(O)/C=C/c1ccccc1": [[3, 4, 1, 5, "trans"]],
+      "O=C(O)/C=C/C(=O)O": [[3, 4, 1, 5, "trans"]],
+      "O=C(O)/C=C\\C(=O)O": [[3, 4, 1, 5, "cis"]],
       "c1ccc(/N=N/c2ccccc2)cc1": [[4, 5, 3, 6, "trans"]],
       "c1ccc(cc1)/C=C/c1ccccc1": [[6, 7, 3, 8, "trans"]],
       "c1ccc(cc1)/C=C\\c1ccccc1": [[6, 7, 3, 8, "cis"]]
@@ -797,6 +811,21 @@
     }
     ezSvg.remove();
     check(`構造式の E/Z が正しく描かれる（${ezSmiles.size} 個）`, !ezBad.length, ezBad.join('\n'));
+
+    // ---- 炭素の電荷が、構造式に描かれる（SmilesDrawer は骨格の角の炭素の電荷を描かない） ----
+    const chBad = [], chBox = document.createElement('div');
+    const chSmiles = [...new Set(Questions.LIST.flatMap(q => [q.smiles, ...(q.cs || []), ...(q.cm || []), ...(q.mols || []).map(m => m[1])]).filter(x => x && /\[[^\]]*[+-]\d?\]/.test(x)))];
+    document.body.appendChild(chBox);
+    chBox.innerHTML = chSmiles.map(x => Mol.autoTag(x)).join('');
+    Mol.drawAll(chBox);
+    chBox.querySelectorAll('svg').forEach((el, i) => {
+      const want = (chSmiles[i].match(/\[[^\]]*[+-]\d?\]/g) || []), tx = el.textContent, plus = want.filter(w => w.includes('+')).length, minus = want.length - plus;
+      if (/\[N\+\]\(=O\)\[O-\]|O=\[N\+\]\(\[O-\]\)|O=\[N\+\]\(\[O-\]\)/.test(chSmiles[i])) return;       // ニトロ基は NO₂ とまとめて描かれる
+      const got = [(tx.match(/[+⁺]/g) || []).length, (tx.match(/[−⁻]/g) || []).length];
+      if (got[0] !== plus || got[1] !== minus) chBad.push(`${chSmiles[i]}: + が ${got[0]}（期待 ${plus}）、− が ${got[1]}（期待 ${minus}）`);
+    });
+    chBox.remove();
+    check(`構造式の電荷が描かれる（${chSmiles.length} 個）`, !chBad.length, chBad.join('\n'));
 
     // ---- 立体中心の R/S：描いた位置とくさびから R/S を求め、RDKit の値と比べる（SmilesDrawer は R/S を描き違えることがある） ----
     // 表：SMILES → [重原子の番号, 隣の原子を CIP の高い順に（-1 は H）, R/S]。

@@ -113,9 +113,30 @@ const Mol = (() => {
       for (const e of own.length ? own : es) e.wedge = e.wedge === 'up' ? 'down' : 'up';
     }
   }
+  // SmilesDrawer は、骨格の角の炭素の電荷を描かない（tert-ブチルカチオンがイソブタンと同じ絵になる）。
+  // 結合のいちばん空いている向きに、+ / − を書き足す。書いた原子の番号を返す
+  function drawCarbonCharges(drawer) {
+    const V = drawer.preprocessor.graph.vertices, W = drawer.svgWrapper, done = [];
+    if (V.length < 3) return done;                                      // 原子が 1〜2 個の分子は、元素記号と電荷がそのまま描かれる
+    for (const v of V) {
+      const A = v.value, q = A.bracket && A.bracket.charge;
+      if (!q || A.element !== 'C' || !A.isDrawn || A.drawExplicit) continue;
+      const P = v.position, ang = v.neighbours.filter(n => V[n].value.isDrawn).map(n => Math.atan2(V[n].position.y - P.y, V[n].position.x - P.x)).sort((x, y) => x - y);
+      let best = 0, dir = 0;
+      ang.forEach((x, i) => { const gap = (i + 1 < ang.length ? ang[i + 1] : ang[0] + 2 * Math.PI) - x; if (gap > best + 1e-6) { best = gap; dir = x + gap / 2; } });
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'), R = best > 2.2 ? 7 : 8.5;
+      for (const [k, x] of Object.entries({ x: P.x + R * Math.cos(dir), y: P.y + R * Math.sin(dir), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'mol-charge', fill: q > 0 ? '#ffd84a' : '#79c0ff' })) t.setAttribute(k, x);
+      t.setAttribute('style', 'font: bold 10px sans-serif');
+      t.textContent = (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−');
+      W.vertices.push(t); done.push(v.id);
+    }
+    return done;
+  }
   function newDrawer(opts) {
     const drawer = new SmilesDrawer.SvgDrawer(opts), pre = drawer.preprocessor, run = pre.processGraph.bind(pre);
     pre.processGraph = () => { run(); fixEZ(pre.graph); fixStereo(pre.graph); };
+    const verts = drawer.drawVertices.bind(drawer);
+    drawer.drawVertices = debug => { verts(debug); drawCarbonCharges(drawer); };
     return drawer;
   }
 
