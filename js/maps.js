@@ -45,7 +45,7 @@ const Maps = (() => {
   const atDay = (f, t, ...at) => f.night ? G(`${t}（宿で朝まで休む）`, INN) : G(t, ...at);
   // here: いまいるマップ。第 3 章のあいだに港や村へ戻ったときは、船で王国へ戻るよう案内する
   // 坂を離れて村へ戻ったときの、坂までの道
-  const TO_SLOPE = [['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['kuramae', 8, 1], ['kura', 0, 4]];
+  const TO_SLOPE = [['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 3], ['kuramae', 8, 1], ['kura', 0, 4]];
   function goalOf(f, here) {
     if (!f.started) return null;
     if (here && f.ch3 && !f.c3_boss && MAPS[here] && MAPS[here].ch !== 3) return G('グリニャの船で、王国へ戻る', ['port', 12, 15]);
@@ -125,7 +125,7 @@ const Maps = (() => {
       if (!f.c6_chika) return G(here === 'chika' ? '地下の油蔵の、樽の重合を止める' : '小道の奥から、地下の油蔵へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['chika', 5, 2]);
       if (!f.c6_kuramae) return G('油倉の前庭の樽を止める', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['chika', 0, 3], ['kuramae', 8, 3]);
       if (!f.c6_night) return G('研究所のベッドで、夜まで休む', ['kuramae', 16, 2], ['nomichi', 15, 4], ['town', 5, 11], ['lab', 9, 1]);
-      if (!f.c6_peruo1) return G('夜の油倉へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['kuramae', 8, 1], ['kura', 2, 4]);
+      if (!f.c6_peruo1) return G('夜の油倉へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 3], ['kuramae', 8, 1], ['kura', 2, 4]);
       if (!f.c6_boxes) return G('白い札の木箱を、坂の下の氷室へ運ぶ', ...TO_SLOPE, ['slope', 4, 10], ['slope', 5, 10]);
       return G('風車小屋の上へ', ...TO_SLOPE, ['slope', 5, 0], ['slope', 6, 0], ['fusha', 4, 2]);
     }
@@ -1547,7 +1547,7 @@ const Maps = (() => {
         'RRRRRRRRRRRRRRRRRRR',
         'hhhEhhhEhhhEhhhEhhh',
         'T.................T',
-        'T.................T',
+        '柵.................T',
         'T.................T',
         '門.................,',
         'T.................T',
@@ -1557,14 +1557,14 @@ const Maps = (() => {
         'TTTTTTTTTTTTTTTTTTT',
       ],
       onEnter: { flag: 'c6_lane_in', when: f => f.c6_toko, scene: 'c6_lane_in' },
-      // 地下の油蔵への戸は、小道の連鎖を止めると開く。前庭を片づけたあとは、地下を通らずに前庭へ出られる
-      passable: { '門': f => f.c6_lane },
-      openTile: { '門': ',' },
-      blockedText: { '門': '地下の油蔵への戸だ。……先に、小道の連鎖を止めよう。' },
+      // 地下の油蔵への戸（0,5）は、小道の連鎖を止めると開く。前庭へ抜ける木戸（0,3）は、前庭を片づけると、向こう側から開く
+      passable: { '門': f => f.c6_lane, '柵': f => f.c6_kuramae },
+      openTile: { '門': '>', '柵': ',' },
+      blockedText: { '柵': '油倉の前庭へ抜ける木戸だ。向こう側から、かんぬきがかかっている。', '門': '地下の油蔵への戸だ。……先に、小道の連鎖を止めよう。' },
       events: [
         { x: 18, y: 5, on: 'step', warp: { map: 'nomichi', x: 1, y: 4, dir: 'right' } },
-        { x: 0, y: 5, on: 'step', when: f => f.c6_lane && !f.c6_kuramae, warp: { map: 'chika', x: 15, y: 3, dir: 'left' } },
-        { x: 0, y: 5, on: 'step', when: f => f.c6_kuramae, warp: { map: 'kuramae', x: 15, y: 2, dir: 'left' } },
+        { x: 0, y: 5, on: 'step', when: f => f.c6_lane, warp: { map: 'chika', x: 15, y: 3, dir: 'left' } },
+        { x: 0, y: 3, on: 'step', when: f => f.c6_kuramae, warp: { map: 'kuramae', x: 15, y: 2, dir: 'left' } },
       ],
     },
     chika: {
@@ -1610,7 +1610,7 @@ const Maps = (() => {
       },
       events: [
         { x: 16, y: 5, on: 'step', warp: { map: 'chika', x: 1, y: 3, dir: 'right' } },
-        { x: 16, y: 2, on: 'step', when: f => f.c6_kuramae, warp: { map: 'lane', x: 1, y: 5, dir: 'right' } },
+        { x: 16, y: 2, on: 'step', when: f => f.c6_kuramae, warp: { map: 'lane', x: 1, y: 3, dir: 'right' } },
         { x: 8, y: 1, on: 'step', when: f => f.c6_kuramae && (f.c6_night || f.c6_peruo1), warp: { map: 'kura', x: 5, y: 6, dir: 'up' } },
       ],
     },
