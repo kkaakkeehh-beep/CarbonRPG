@@ -956,8 +956,8 @@
     const U = UNIT(A), lines = [T(n.barrel ? '{0}に、{1}を入れた。' : '{0}に、{1}を渡した。', name, tr(CH.vial[v]))];
     // うつった相手の名前（樽は種類ごとに数える）
     const names = c => {
-      if (!A.people) { const cnt = {}; c.forEach(k => { const nm = nodeName(A.nodes[k]); cnt[nm] = (cnt[nm] || 0) + 1; }); return Object.entries(cnt).map(([nm, k]) => k > 1 ? T('{0} {1} つ', nm, k) : nm).join('・'); }
-      return c.map(k => nodeName(A.nodes[k])).join('・');
+      if (!A.people) { const cnt = {}; c.forEach(k => { const nm = nodeName(A.nodes[k]); cnt[nm] = (cnt[nm] || 0) + 1; }); return Object.entries(cnt).map(([nm, k]) => k > 1 ? T('{0} {1} つ', nm, k) : nm).join(T('・')); }
+      return c.map(k => nodeName(A.nodes[k])).join(T('・'));
     };
     res.caught.forEach((c, i) => {
       if (i === 1) lines.push('（小瓶は、もう残っていない。連鎖は、止まるところまで一気に進む……）');
