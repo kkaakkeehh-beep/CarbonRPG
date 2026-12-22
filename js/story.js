@@ -2647,7 +2647,7 @@ const Story = (() => {
       { w: '@0', t: '……あれ？ いかだは？' },
       { w: 'カチオーネ', t: '（手を振りかえす）ありがとうね。……行儀のいい子たちだこと。' },
       { t: '（幕の向こうから、にぎやかな音楽が聞こえてくる）' },
-      { do: 'warp', map: 'gekijo', x: 1, y: 8, dir: 'right', hold: true },
+      { do: 'warp', map: 'gekijo', x: 1, y: 4, dir: 'right', hold: true },
       { do: 'enter' },
     ],
     // シーン 6：変身ショー（マジックの劇場）

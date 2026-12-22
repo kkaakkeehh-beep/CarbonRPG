@@ -1257,7 +1257,7 @@
   function raftRestart() {
     const r = raft();
     Object.assign(r.rec, RAFT.pack(r.R.start()));
-    [S.x, S.y] = [0, 5]; S.dir = 'right'; UI.move = null; UI.held = null; UI.trail = null;
+    [S.x, S.y] = [r.R.l, 5]; S.dir = 'right'; UI.move = null; UI.held = null; UI.trail = null;
     save(); render(); message('（いかだを、はじめの形に戻した）');
   }
   // 揺れ（空席が第二級のあいだ）。いかだと、その上のカーボがいっしょに動く
@@ -1398,7 +1398,7 @@
       if (ch === 'M' && passableTile('M')) ch = 'm';
       if (m.openTile && m.openTile[ch] && passableTile(ch)) ch = m.openTile[ch];
       ch = swapOf(m, ch) || ch;
-      Sprites.drawTile(g, ch, x * TILE, y * TILE, TILE, x, y, (dx, dy) => (m.grid[y + dy] && m.grid[y + dy][x + dx]) || 'T');
+      Sprites.drawTile(g, ch, x * TILE, y * TILE, TILE, x, y, (dx, dy) => (m.grid[y + dy] && m.grid[y + dy][x + dx]) || (m.ch === 7 ? ch : 'T'));
     }
     if (m.paint) m.paint(g, TILE, S.flags);
     // 湖の水面に、上の景色を上下逆さまに映す（axis の行が水ぎわ）

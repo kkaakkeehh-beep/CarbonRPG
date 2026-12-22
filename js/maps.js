@@ -140,7 +140,7 @@ const Maps = (() => {
       if (!f.c7_ask) return V('港の人たちに話を聞いて、セカンドを探す', ['tana', 7, 0], ['minato', 10, 2]);
       if (!f.c7_meet) return G('渡し場にいる、セカンドと話す', ['tana', 7, 0], W4, ['watashi', 8, 4]);
       if (!f.c7_raftgo) return G('もう一度、セカンドと話す', ['tana', 7, 0], W4, ['watashi', 8, 4]);
-      if (!f.c7_show) return G('いかだで、水の上を劇場へ', ['tana', 7, 0], W4, ['watashi', 14, 3], ['ikada1', 14, 5], ['ikada2', 14, 5]);
+      if (!f.c7_show) return G('いかだで、水の上を劇場へ', ['tana', 7, 0], W4, ['watashi', 14, 3], ['ikada1', 14, 5], ['ikada2', 15, 5]);
       if (!f.c7_melt) return G('表の門から、劇場の外へ', ['gekijo', 0, 8]);
       if (!f.c7_decide) return G('渡し場で、セカンドと話す', ['gekijo', 0, 8], ['tana', 7, 0], W4, ['watashi', 8, 4]);
       if (!f.c7_zdoor) return G(here === 'ura' ? '泉の灯を弱らせずに、いちばん奥の扉まで運ぶ' : '劇場の裏から、沖の突堤へ', ['tana', 7, 0], W4, ['watashi', 14, 8], ['gekijo', 15, 0], ['ura', 6, 0]);
@@ -484,7 +484,7 @@ const Maps = (() => {
     ikada1: { w: 5, h: 3, l: 1, an: '0,1', g: '4,1', flag: 'c7_r1', over: 'c7_over1',
       start: () => ({ B: RAFT.make(['0,1', '1,1', '2,1', '3,1', '3,0', '4,0'], ['2,1', '2,2']), A: '3,0', h: 0 }) },
     // gone: 渡り終えたあとは、人の姿に戻っている（いかだはない）
-    ikada2: { w: 6, h: 3, l: 0, an: '0,1', g: '5,1', flag: 'c7_r2', over: 'c7_over2', gone: true,
+    ikada2: { w: 6, h: 3, l: 1, an: '0,1', g: '5,1', flag: 'c7_r2', over: 'c7_over2', gone: true,
       start: () => ({ B: RAFT.make(['0,1', '1,1', '2,1', '3,1', '4,1', '4,2', '3,2'], ['2,1', '2,2']), A: '4,1', h: 0 }) },
     // 夜：はじめの形は、寝ている人の形。橋がかかって揺れが止まる形は、どれもはじめと別の骨格になる
     ikada3: { w: 6, h: 3, l: 0, an: '0,1', g: '5,1', flag: 'c7_r3', night: true,
@@ -598,7 +598,7 @@ const Maps = (() => {
         { x: 6, y: 6, sprite: 'water', on: 'bump', scene: f => staged('water', f) },
         { x: 8, y: 8, sprite: 'methane', on: 'bump', scene: f => staged('methane', f) },
         { x: 9, y: 8, sprite: 'glucose', on: 'bump', when: f => f.c5_boss, scene: 'c5_epi_glucose' },
-        { x: 3, y: 12, sprite: 'shop', on: 'bump', shop: true },
+        { x: 2, y: 11, sprite: 'shop', on: 'bump', shop: true },
         { x: 21, y: 5, on: 'step', eastGate: true },
         { x: 3, y: 11, sprite: 'sign', on: 'bump', text: '購買部　コーヒー・エナジードリンク・参考書あります' },
         // 第 6 章：薬草屋のトコ（小道へ出かけているあいだは、店にいない）と、菓子屋のおばあさん
@@ -1915,7 +1915,7 @@ const Maps = (() => {
       passable: { 割: f => !f.c7_decide || f.c7_sb, 閉: f => f.c7_show }, openTile: { 割: '凍', 閉: '出' }, swap: { 綱: f => f.c7_sb ? '凍' : null },
       blockedText: {
         綱: '綱の先は、沖へ続いている。', 割: '氷が割れて、黒い水面が広がっている。もう、歩いては渡れない。',
-        閉: '劇場の表の門だ。凍りついていて、開かない。',
+        閉: '劇場の表の門だ。凍りついていて、開かない。……水の上を回って、横の入口から入るしかなさそうだ。',
       },
       events: [
         { x: 0, y: 5, on: 'step', warp: { map: 'minato', x: 19, y: 6, dir: 'left' } },
@@ -1936,13 +1936,16 @@ const Maps = (() => {
       grid: ['壁壁~~~~~~~~~~~壁壁', ...Array(4).fill('壁凍~~~~~~~~~~~凍壁'), '凍凍~~~~~~~~~~~凍凍', ...Array(4).fill('壁凍~~~~~~~~~~~凍壁'), '壁壁~~~~~~~~~~~壁壁'],
       events: [
         { x: 0, y: 5, on: 'step', warp: { map: 'watashi', x: 13, y: 3, dir: 'left' } },
-        { x: 14, y: 5, on: 'step', warp: { map: 'ikada2', x: 0, y: 5, dir: 'right' } },
+        { x: 14, y: 5, on: 'step', warp: { map: 'ikada2', x: 1, y: 5, dir: 'right' } },
       ],
     },
     ikada2: {
-      name: '劇場の前の水面', ch: 7, bgm: 'harbor', harbor: true,
-      grid: ['壁~~~~~~~~~~~~~壁', ...Array(9).fill('凍~~~~~~~~~~~~~凍'), '壁~~~~~~~~~~~~~壁'],
-      events: [{ x: 0, y: 4, sprite: 'rafter', when: f => f.c7_r2 }],
+      name: '劇場の横の水面', ch: 7, bgm: 'harbor', harbor: true,
+      grid: ['壁壁~~~~~~~~~~~~~壁', ...Array(4).fill('壁凍~~~~~~~~~~~~~凍'), '凍凍~~~~~~~~~~~~~凍', ...Array(4).fill('壁凍~~~~~~~~~~~~~凍'), '壁壁~~~~~~~~~~~~~壁'],
+      events: [
+        { x: 0, y: 5, on: 'step', warp: { map: 'ikada1', x: 13, y: 5, dir: 'left' } },
+        { x: 1, y: 4, sprite: 'rafter', when: f => f.c7_r2 },
+      ],
     },
     ikada3: {
       name: '夜の沖', ch: 7, bgm: () => null, harbor: true, sky: () => 'night',
@@ -1954,13 +1957,14 @@ const Maps = (() => {
       ],
     },
     gekijo: {
+      // 西の壁の入口は 2 つ。上（0,4）はいかだの着く水辺の入口、下（0,8）は渡し場へ続く表の門
       name: 'マジックの劇場', ch: 7, bgm: f => f.c7_melt ? 'harbor' : 'show', harbor: true,
       grid: [
         '幕幕幕幕幕幕幕幕幕幕幕幕幕幕幕扉幕',
         '幕幕台台台台台台台台台台台幕幕床幕',
         '幕幕台台台台台台台台台台台幕幕床幕',
         '幕床床床床床床床床床床床床床床床幕',
-        '幕床席床床席床床席床床席床床席床幕',
+        '出床席床床席床床席床床席床床席床幕',
         '幕床床床床床床床床床床床床床床床幕',
         '幕床席床床席床床席床床席床床席床幕',
         '幕床床床床床床床床床床床床床床床幕',
@@ -1974,6 +1978,7 @@ const Maps = (() => {
       inspect: { 席: '客席だ。2 席ずつ、間を空けて座るようになっている。' },
       events: [
         { x: 0, y: 8, on: 'step', warp: { map: 'watashi', x: 13, y: 8, dir: 'left' } },
+        { x: 0, y: 4, on: 'bump', text: '水辺の入口だ。……いかだは、もう帰ったあとだ。' },
         { x: 15, y: 0, on: 'step', when: f => f.c7_decide, warp: { map: 'ura', x: 7, y: 11, dir: 'up' } },
         { x: 7, y: 2, sprite: 'magic', on: 'bump', when: f => !f.c7_decide, scene: 'c7_show2' },
         // 変身の箱：入る前は 4 人とも違う形。出てくると、みんな同じ姿
@@ -2045,7 +2050,7 @@ const Maps = (() => {
         '~~~~~~~~~~~',
       ],
       events: [
-        { x: 0, y: 8, on: 'step', warp: { map: 'ikada3', x: 14, y: 5, dir: 'left' } },
+        { x: 0, y: 8, on: 'step', warp: { map: 'ikada3', x: 14, y: 6, dir: 'left' } },
         { x: 5, y: 4, on: 'step', when: f => !f.c7_saw, scene: 'c7_tottei' },
         { x: 5, y: 2, sprite: 'antimon', on: 'bump', when: f => f.c7_magic && !f.c7_sb, scene: f => f.c7_saw ? 'c7_sretry' : 'c7_tottei' },
       ],

@@ -401,6 +401,22 @@
     }
     check('マップの端から出ると、次のマップの反対側に着く', !edgeBad.length, edgeBad.join('\n'));
 
+    // ---- 出入り口を通ってすぐ戻ると、元の場所に着く（物語のどの段階でも。行き先が入れ替わる戸がない） ----
+    const backBad = new Set();
+    const FLIP = 'lake>kairo';                                   // 湖に映った、上下逆さまの神殿の入口だけは、別の岸に出る（物語の仕掛け）
+    const doors = (m, f) => (m.events || []).filter(e => e.warp && e.on === 'step' && (!e.when || e.when(f)));
+    for (const k of goalOrder.map((_, i) => i)) {
+      const f = Object.fromEntries(goalOrder.slice(0, k + 1).map(x => [x, true]));
+      for (const [id, m] of Object.entries(Maps.MAPS)) for (const e of doors(m, f)) {
+        const w = e.warp, t = Maps.MAPS[w.map], out = doors(t, f), near = out.filter(b => Math.abs(b.x - w.x) + Math.abs(b.y - w.y) === 1);
+        if (`${id}>${w.map}` === FLIP || `${w.map}>${id}` === FLIP) continue;
+        const ok = b => b.warp.map === id && Math.abs(b.warp.x - e.x) + Math.abs(b.warp.y - e.y) <= 2;
+        if (near.length ? !near.some(ok) : out.some(b => b.warp.map === id)) backBad.add(`${id} (${e.x},${e.y}) から ${w.map} へ出てすぐ戻ると、${near.length ? near.map(b => `${b.warp.map} (${b.warp.x},${b.warp.y})`).join('・') + ' に着く' : '帰り道がとなりにない'}（${goalOrder[k]} のあと）`);
+      }
+      if (backBad.size > 8) break;
+    }
+    check('出入り口を通ってすぐ戻ると、元の場所に着く', !backBad.size, [...backBad].join('\n'));
+
     // ---- 人が、細い道をふさがない（各章のはじめとその後の世界で、入り口から行ける場所が、人のせいで減らない） ----
     // 婚礼の広間は、式の参列者が道をふさぐ場面なので除く。宝箱・扉・看板などの物は数えない
     const blockBad = [], OBJ = /^(chest|rotDoor|sign|pillar|lamp|pump|ladder|lock|boat|ship|mol|brineTap)/;
