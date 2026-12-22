@@ -929,7 +929,7 @@
       if (S.flags[A.flag]) return message(n.barrel ? T('{0}だ。熱は、もう引いている。', name) : n.kind === 'S' ? say(name, tr('……熱が、引いた。ありがとう')) : n.kind === 'I' ? say(name, tr('ぼくは、ずっと平気だったよ')) : T('（{0}は、もう落ち着いている）', name));
       return message(lines.slice(0, 1));
     }
-    if (st.red.includes(id)) return message([...lines.slice(0, 1), n.kind === 'S' ? (A.people ? '（この人が、いま連鎖を運んでいる）' : '（この樽から、重合が始まっている）') : T('（{0}は、連鎖に{1}しまった）', name, A.people ? 'のまれて' : '巻きこまれて')]);
+    if (st.red.includes(id)) return message([...lines.slice(0, 1), n.kind === 'S' ? (A.people ? '（この人が、いま連鎖を運んでいる）' : '（この樽から、重合が始まっている）') : T('（{0}は、連鎖に{1}しまった）', name, tr(A.people ? 'のまれて' : '巻きこまれて'))]);
     if (st.prot[id]) return message([...lines, T(n.barrel ? '（{0}が入っている）' : '（{0}を持っている）', tr(CH.vial[st.prot[id]]))]);
     if (n.kind === 'I') return message([...lines, A.people ? '（この人には、連鎖はうつらない）' : '（この樽には、連鎖はうつらない）']);
     const opts = [];
