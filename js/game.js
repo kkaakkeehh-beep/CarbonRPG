@@ -2356,21 +2356,56 @@
     const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
     const ball = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
     if (id === 'c7_ikada') {
-      // 上から見た夜の海。いかだの板のつながりが、そのまま、横になって眠る人の体になっている（遊んだ人が渡ってきた形で描く）
+      // 上から見た夜の海。眠っている人が、そのままいかだになっている。足先は木の板に変わり、突堤への橋につながる。
+      // 片腕は、もう体にない。もとの場所に青い点線の跡が残り、肩に空席が光る。腕は、橋の板になった（遊んだ人の渡り方によらず、同じ絵）
       g.fillStyle = '#050a16'; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(120, 160, 210, ${0.05 + 0.12 * rnd(i, 2)})`; g.fillRect(W * rnd(i), H * rnd(i, 1), 14 + 30 * rnd(i, 3), 1.2); }
-      const glow = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.5);
-      glow.addColorStop(0, 'rgba(130, 170, 220, .20)'); glow.addColorStop(1, 'rgba(130, 170, 220, 0)');
+      const glow = g.createRadialGradient(W * 0.42, H / 2, 10, W * 0.42, H / 2, W * 0.5);
+      glow.addColorStop(0, 'rgba(130, 170, 220, .26)'); glow.addColorStop(1, 'rgba(130, 170, 220, 0)');
       g.fillStyle = glow; g.fillRect(0, 0, W, H);
-      const rec = S.c7r && S.c7r.ikada3, s = rec ? RAFT.unpack(rec) : { B: RAFT.make(['0,1', '1,1', '2,1', '3,1', '4,1', '5,1'], ['2,0', '2,1'], ['3,1', '3,2'], ['4,1', '4,2']), A: '3,1', h: 0 };
-      const P = c => { const [x, y] = c.split(',').map(Number); return [W * 0.17 + x * W * 0.132, H * 0.5 + (y - 1) * H * 0.26]; };
-      for (const e of s.B) line(e.split('|').map(P), 40, '#1b1710');
-      for (const e of s.B) line(e.split('|').map(P), 24, '#46536b');
-      for (const c of RAFT.planks(s)) if (RAFT.nb(s, c).length === 1 && c !== '0,1') { const [x, y] = P(c), [a, b] = P(RAFT.nb(s, c)[0]); ball(x + (x - a) * 0.14, y + (y - b) * 0.14, 9, '#b9906a'); }
-      const [hx, hy] = P('0,1');
-      line([[hx + 24, hy - 13], [hx + 24, hy + 13]], 15, '#2f7fe0'); line([[hx + 30, hy + 10], [hx + 44, hy + 40]], 11, '#2f7fe0');   // 青いマフラー
-      ball(hx - 4, hy, 21, '#4d3522'); ball(hx + 3, hy, 16, '#c39a72');
-      line([[hx + 8, hy - 8], [hx + 8, hy - 3]], 1.6, '#3a2a1a'); line([[hx + 8, hy + 3], [hx + 8, hy + 8]], 1.6, '#3a2a1a');       // 閉じた目
+      const k = Math.min(W / 480, H / 300), path = (d, col) => { g.fillStyle = col; g.fill(new Path2D(d)); };
+      const oval = (x, y, rx, ry, col, a = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, Math.PI * 2); g.fill(); };
+      g.save(); g.translate(W / 2 - 240 * k, H / 2 - 150 * 0.9 * k); g.scale(0.9 * k, 0.9 * k);
+      const TORSO = 'M136 112 Q150 104 172 112 L238 122 Q250 150 238 178 L172 188 Q150 196 136 188 Q126 150 136 112 Z';
+      const leg = (y0, y1) => [[232, y0], [312, (y0 + y1) / 2 + (y1 - y0) * 0.2], [392, y1]];
+      // 水に落ちる影
+      g.save(); g.translate(5, 8); g.globalAlpha = 0.55;
+      path(TORSO, '#000'); line(leg(137, 128), 34, '#000'); line(leg(163, 172), 34, '#000'); oval(100, 150, 30, 32, '#000'); line([[392, 150], [560, 150]], 30, '#000');
+      g.restore();
+      // 突堤への橋（木の板）と、両足をつなぐ横板
+      const plank = (x, y, w, h) => { g.fillStyle = '#2b2116'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#6d5334'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(30, 20, 10, .45)'; for (let i = 1; i < 3; i++) g.fillRect(x + 2, y + h * i / 3, w - 4, 1); };
+      for (let x = 414; x < 640; x += 46) plank(x, 136, 43, 28);
+      // 脚。先へいくほど、木の板になる
+      for (const [y0, y1] of [[137, 128], [163, 172]]) {
+        const c = g.createLinearGradient(240, 0, 390, 0); c.addColorStop(0, '#39435a'); c.addColorStop(0.45, '#424458'); c.addColorStop(1, '#6d5334');
+        line(leg(y0, y1), 27, '#161a26'); line(leg(y0, y1), 24, c);
+        for (let i = 0; i < 4; i++) { const x = 318 + i * 20, y = y0 + (y1 - y0) * (x - 232) / 160; g.globalAlpha = 0.25 + 0.2 * i; g.fillStyle = '#2b2116'; g.fillRect(x, y - 11, 1.6, 22); g.globalAlpha = 1; }
+      }
+      plank(386, 108, 24, 84);
+      // 橋の、足もとに近い板には、袖の色が残っている
+      const slv = g.createLinearGradient(414, 0, 520, 0); slv.addColorStop(0, 'rgba(91, 107, 134, .95)'); slv.addColorStop(1, 'rgba(91, 107, 134, 0)');
+      g.fillStyle = slv; for (let x = 414; x < 520; x += 46) g.fillRect(x, 136, 43, 28);
+      // もとの腕の跡
+      g.save(); g.globalAlpha = 0.75; g.strokeStyle = '#7cc4ff'; g.lineWidth = 1.8; g.setLineDash([5, 5]); g.fillStyle = 'rgba(58, 160, 255, .10)';
+      const arm = new Path2D('M158 194 L206 205 L254 201 Q270 200 270 210 Q270 221 254 221 L204 226 L146 211 Q140 200 146 192 Z'); g.fill(arm); g.stroke(arm); g.restore();
+      // 胴
+      path(TORSO, '#5b6b86'); g.strokeStyle = '#161a26'; g.lineWidth = 1.5; g.stroke(new Path2D(TORSO));
+      g.strokeStyle = 'rgba(22, 26, 38, .45)'; g.lineWidth = 1.5; g.stroke(new Path2D('M150 150 L236 150 M222 128 Q230 150 222 172'));
+      // 肩の空席
+      const seat = g.createRadialGradient(152, 188, 1, 152, 188, 24); seat.addColorStop(0, 'rgba(200, 236, 255, .95)'); seat.addColorStop(0.35, 'rgba(58, 160, 255, .75)'); seat.addColorStop(1, 'rgba(58, 160, 255, 0)');
+      g.fillStyle = seat; g.fillRect(126, 162, 52, 52);
+      // おなかに置いた腕（画面の上）
+      oval(214, 142, 8, 10, '#d3a67c', 0.2);
+      line([[152, 122], [190, 102], [210, 130]], 24, '#161a26'); line([[152, 122], [190, 102], [210, 130]], 21, '#66779a');
+      const cap = g.createLinearGradient(140, 0, 176, 0); cap.addColorStop(0.3, '#5b6b86'); cap.addColorStop(1, 'rgba(91, 107, 134, 0)'); g.fillStyle = cap; g.fillRect(139, 116, 37, 22);
+      // 頭と、青いマフラー
+      line([[118, 150], [126, 150]], 20, '#c39a72');
+      oval(92, 150, 28, 30, '#4d3522'); oval(101, 150, 21, 23, '#d3a67c');
+      path('M86 122 Q104 128 97 140 Q100 148 94 153 Q99 163 92 170 Q90 176 86 178 Q66 170 66 150 Q66 130 86 122 Z', '#5a3f29');
+      g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.8; g.lineCap = 'round'; g.stroke(new Path2D('M104 137 Q107.5 141 104 145 M104 155 Q107.5 159 104 163 M115 146.5 Q116.5 150 115 153.5'));
+      line([[131, 134], [135, 150], [131, 166]], 15, '#2f7fe0'); line([[132, 164], [122, 190], [130, 216]], 12, '#2f7fe0'); line([[127, 218], [133, 214]], 12, '#9cc8ff');
+      g.strokeStyle = 'rgba(16, 50, 110, .5)'; g.lineWidth = 1.5; g.stroke(new Path2D('M129 134 Q132 150 128 166'));
+      g.restore();
       return;
     }
     if (id === 'c7_yubi') {
