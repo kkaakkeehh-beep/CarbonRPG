@@ -390,6 +390,12 @@
   const DEV_CH = { 1: '第1章「求核の森」', 2: '第2章「カルボニル港」', 3: '第3章「芳香族の王国」', 4: '第4章「鏡の回廊」', 5: '第5章「廃液街」', 6: '第6章「錆びる村」', 7: '第7章「結ばない港」', 8: '第 7 章クリアのあと' };
   // 開発者メニューで選んだ結合相手（はじめは DevStart.party）
   const devParty = () => UI.dev.party || (UI.dev.party = [...DevStart.party]);
+  // 技のレベルと研究費：決めていなければ（自動）、ふつうに遊んだときの値
+  const devSk = () => UI.dev.sk || (UI.dev.sk = {});
+  const DEV_MONEY_MAX = 999999;
+  const devMoney = n => UI.dev.money ?? (n === 1 ? 0 : DevStart.money[n - 1]);
+  const devNote = n => n === 1 ? T('はじめから') + (UI.dev.money == null ? '' : `　${T('研究費 {0}', yen(devMoney(1)))}`)
+    : `${n === 8 ? T('研究所から。Lv{0}', DevStart.lv[7]) : `Lv${DevStart.lv[n - 1]}`}　${T('研究費 {0}', yen(devMoney(n)))}`;
   function vDev() {
     const D = UI.dev, dp = devParty(), pick = (act, v, on, label) => `<button class="btn${on ? ' dev-on' : ''}" data-act="${act}" data-arg="${v}">${label}</button>`;
     return `<h2 class="screen-title">${T('開発者メニュー')}</h2>
@@ -398,15 +404,20 @@
       <div class="dev-row">${T('立体')}　${['R', 'S'].map(c => pick('devCfg', c, D.cfg === c, `(${c})`)).join('')}<span class="small dim">${T('（第1章は仲間選びで決まる）')}</span></div>
       <div class="dev-row">${T('結合相手')}　${COMPANIONS.map(c => pick('devComp', c.id, dp.includes(c.id), `${tr(c.name)} ${c.group}`)).join('')}
         <span class="small dim">${T('{0}/4 結合', dp.length)}${dp.length === 4 ? T('　〈脱離〉は {0}', tr(comp(LEAVE_ORDER.find(x => dp.includes(x))).name)) : T('　4 人選ぶと始められます')}</span></div>
+      <div class="dev-row">${T('技のレベル')}<div class="dev-lv">${[...(dp.length > 1 ? [null] : []), ...dp].map(id => {
+        const lv = x => devSk()[x] || 0, v = id ? lv(id) : dp.every(x => lv(x) === lv(dp[0])) ? lv(dp[0]) : -1;
+        return `<span>${id ? tr(comp(id).name) : T('全員')}</span><span>${[0, 1, 2, 3, 4, 5].map(l => pick('devSkill', `${id || 'all'}:${l}`, v === l, l || T('自動'))).join('')}</span>`; }).join('')}</div></div>
+      <div class="dev-row">${T('研究費')}　<input id="dev-money" class="dev-money" type="number" inputmode="numeric" min="0" max="${DEV_MONEY_MAX}" aria-label="${T('研究費')}" placeholder="${T('自動')}" value="${D.money ?? ''}">
+        ${pick('devMoney', '', D.money == null, T('自動'))}${[0, 10000, 100000].map(m => pick('devMoney', m, D.money === m, yen(m))).join('')}</div>
       <div class="diff-list">${Object.entries(DEV_CH).map(([n, t]) => `<button class="diff-btn" data-act="devStart" data-arg="${n}" ${n !== '1' && dp.length !== 4 ? 'disabled' : ''}>
-        <span class="diff-name">${tr(t)}</span><span class="small dim">${n === '1' ? T('はじめから') : n === '8' ? T('研究所から。Lv{0}', DevStart.lv[7]) : `Lv${DevStart.lv[n - 1]}　${T('研究費 {0}', yen(DevStart.money[n - 1]))}`}</span></button>`).join('')}</div>
+        <span class="diff-name">${tr(t)}</span><span class="small dim" data-devnote="${n}">${devNote(+n)}</span></button>`).join('')}</div>
       <div class="center"><button class="btn" data-act="toTitle">${T('もどる')}</button></div>`;
   }
   // 第 n 章のはじめ（n = 8 は第 7 章クリアのあと）の状態をつくる
   function devState(n, diff, cfg) {
     const s = freshState(diff), done = n - 1;
     for (let c = 1; c <= done; c++) for (const f of DevStart.flags[c]) s.flags[f] = true;
-    s.lv = DevStart.lv[done]; s.money = DevStart.money[done]; s.items = { ...s.items, ...DevStart.items };
+    s.lv = DevStart.lv[done]; s.money = devMoney(n); s.items = { ...s.items, ...DevStart.items };
     const party = [...devParty()];
     if (heroCfg(party) !== cfg) [party[2], party[3]] = [party[3], party[2]];
     s.party = party; s.owned = [...party]; s.cfg = heroCfg(party);
@@ -414,6 +425,7 @@
     // レベルアップのたびに技を 1 つ強くしたことにする（4 人に順に）
     party.forEach(id => { s.skillLv[id] = 1; });
     for (let i = 0; i < s.lv - 1; i++) { const id = party[i % 4]; s.skillLv[id] = Math.min(SKILL_MAX, s.skillLv[id] + 1); }
+    party.forEach(id => { if (devSk()[id]) s.skillLv[id] = devSk()[id]; });
     s.ch = Math.min(7, n);
     return s;
   }
@@ -2424,9 +2436,21 @@
       if (i >= 0) p.splice(i, 1); else if (p.length < 4) p.push(id); else return flash(T('4 人まで。先に、だれかを外してください'), 'bad');
       Sound.se('blip'); render();
     },
+    devSkill(v) {
+      const [id, l] = v.split(':');
+      (id === 'all' ? devParty() : [id]).forEach(x => { devSk()[x] = +l; });
+      Sound.se('blip'); render();
+    },
+    devMoney(v) { UI.dev.money = v === '' ? null : +v; Sound.se('blip'); render(); },
     devStart(n) {
       n = +n;
-      if (n === 1) return actions.pickDiff(UI.dev.diff);
+      if (n === 1) {
+        actions.pickDiff(UI.dev.diff);
+        // 第 1 章は、このあと仲間を選ぶ。レベルを決めた仲間を選べば、そのレベルではじまる
+        if (UI.dev.money != null) S.money = UI.dev.money;
+        devParty().forEach(id => { if (devSk()[id]) S.skillLv[id] = devSk()[id]; });
+        return refreshHud();
+      }
       if (devParty().length !== 4) return;
       S = devState(n, UI.dev.diff, UI.dev.cfg); clearLog();
       UI.shadow = null; UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.clearCh = null;
@@ -2484,7 +2508,7 @@
       S.cfg = heroCfg(S.party);
       S.maxHp = maxHpFor(S.lv, S.cfg);
       S.hp = S.maxHp;
-      S.party.forEach(id => { S.skillLv[id] = 1; });
+      S.party.forEach(id => { if (!S.skillLv[id]) S.skillLv[id] = 1; });
       save();
       UI.screen = 'world';
       render();
@@ -2600,6 +2624,16 @@
     if (!el || el.disabled) return;
     const fn = actions[el.dataset.act];
     if (fn) fn(el.dataset.arg);
+  });
+
+  // 開発者メニューの研究費。入力のたびに画面を描きなおすと入力欄から外れてしまうので、金額の表示だけを直す
+  app.addEventListener('input', e => {
+    if (e.target.id !== 'dev-money') return;
+    const v = e.target.value.trim(), n = Math.min(DEV_MONEY_MAX, Math.max(0, Math.floor(+v)));
+    UI.dev.money = v === '' || !Number.isFinite(n) ? null : n;
+    if (UI.dev.money != null && String(n) !== v) e.target.value = n;
+    document.querySelectorAll('[data-devnote]').forEach(el => { el.textContent = devNote(+el.dataset.devnote); });
+    document.querySelectorAll('[data-act="devMoney"]').forEach(b => b.classList.toggle('dev-on', b.dataset.arg === (UI.dev.money == null ? '' : String(UI.dev.money))));
   });
 
   // 操作パッド（押している間は歩き続ける）

@@ -277,6 +277,11 @@ body.in-game .about { display: none; }
 .diff-btn:hover { border-color: var(--accent); }
 .diff-name { font-size: 20px; color: var(--accent); }
 .dev-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 auto 12px; max-width: 560px; }
+.dev-lv { display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; justify-content: center; width: 100%; }
+.dev-lv > :nth-child(odd) { text-align: right; }
+.dev-lv > :nth-child(even) { display: flex; gap: 4px; }
+.dev-lv .btn { padding: 4px 9px; margin: 0; }
+.dev-money { font: inherit; width: 8em; color: var(--text); background: var(--win); border: 2px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .dev-row .btn.dev-on, .lang-btns .btn.dev-on { border-color: var(--accent); color: var(--accent); }
 
 .world { max-width: 720px; margin: 0 auto; }
