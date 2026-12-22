@@ -52,7 +52,7 @@ const Maps = (() => {
     // 第 3 章のあと、王国に残っているときは、まず船で港へ戻る
     if (here && f.clear3 && !f.c4_boss && MAPS[here] && MAPS[here].ch === 3) return G('グリニャの船で、港へ戻る', ['shore', 12, 17]);
     // いまの章。前の章の記録が欠けていても（古いセーブなど）、先の章の記録を優先して、前の章の目的に戻らない
-    const stage = (f.clear4 || f.ch5 || f.clear5 || f.ch6) ? 5 : (f.clear3 || f.ch4) ? 4 : (f.ch3 || f.c2_boss || f.clear2) ? 3 : (f.clear || f.ch2 || f.c2_arrive) ? 2 : 1;
+    const stage = (f.clear4 || f.ch5 || f.clear5 || f.ch6 || f.clear6 || f.ch7) ? 5 : (f.clear3 || f.ch4) ? 4 : (f.ch3 || f.c2_boss || f.clear2) ? 3 : (f.clear || f.ch2 || f.c2_arrive) ? 2 : 1;
     // 目的の文は、台詞で「どこへ行け」と言われた分だけ書く。言われていないときは場所を書かず、印もつけない
     // 第 1 章
     if (stage === 1 && !f.elder) return G('村の東の庵で、長老ベンゼンに会う', ['town', 16, 4]);
@@ -105,7 +105,7 @@ const Maps = (() => {
     }
     // 第 5 章
     if (stage < 5) return null;
-    if (!f.c5_boss && !f.clear5 && !f.ch6) {
+    if (!f.c5_boss && !f.clear5 && !f.ch6 && !f.clear6 && !f.ch7) {
       if (!f.ch5) return G('研究所で、教授たちと話す', ['town', 5, 11], ['lab', 5, 3]);
       if (!f.c5_gesui) return G('ドラフトの奥の階段から、地下へ', ['lab', 2, 1]);
       if (!f.c5_ambush) return V('地下の街の奥へ進む', ['lab', 2, 1], ['gesui', 5, 8], ['boeki', 10, 13], ['bridge5', 7, 5]);
@@ -116,8 +116,8 @@ const Maps = (() => {
       return G('反応槽で、ボーカを止める', ['hiroba', 7, 11], ['hoshi', 6, 10], ['hannou', 7, 7]);
     }
     // 第 6 章（第 5 章をクリアしたセーブは、研究所に入ると始まる）
-    if (!f.ch6) return f.clear5 ? G('研究所へ戻る（第 6 章が始まる）', ['town', 5, 11], ['lab', 5, 3]) : null;
-    if (!f.c6_boss) {
+    if (!f.ch6 && !f.clear6 && !f.ch7) return f.clear5 ? G('研究所へ戻る（第 6 章が始まる）', ['town', 5, 11], ['lab', 5, 3]) : null;
+    if (!f.c6_boss && !f.clear6 && !f.ch7) {
       if (!f.c6_elder) return G('村の様子を見て回り、長老ベンゼンにも話を聞く', ['town', 16, 4]);
       if (!f.c6_tempo) return G('研究所へ戻って、教授に知らせる', ['town', 5, 11], ['lab', 5, 3]);
       if (!f.c6_toko) return G('村の南の薬草屋へ', ['town', 15, 11]);
@@ -128,6 +128,30 @@ const Maps = (() => {
       if (!f.c6_peruo1) return G('夜の油倉へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['kuramae', 8, 1], ['kura', 2, 4]);
       if (!f.c6_boxes) return G('白い札の木箱を、坂の下の氷室へ運ぶ', ...TO_SLOPE, ['slope', 4, 10], ['slope', 5, 10]);
       return G('風車小屋の上へ', ...TO_SLOPE, ['slope', 5, 0], ['slope', 6, 0], ['fusha', 4, 2]);
+    }
+    // 第 7 章（第 6 章をクリアしたセーブは、研究所に入ると始まる）
+    if (!f.ch7) return f.clear6 ? G('研究所へ戻る（第 7 章が始まる）', ['town', 5, 11], ['lab', 5, 3]) : null;
+    if (!f.c7_boss) {
+      const W4 = ['minato', 20, 6];
+      if (!f.c7_go) return G('カチオーネに声をかける', ['lab', 8, 6]);
+      if (!f.c7_kuro) return G('カルボニル港の、西の外れの浜へ', ['town', 21, 5], ['port', 0, 13], ['hama', 15, 2]);
+      if (!f.c7_ice) return G('灯台守と、浜で夜を待つ', ['port', 0, 13], ['hama', 3, 3]);
+      if (!f.c7_port) return G('氷の棚を越えて、その先の港へ', ['tana', 7, 0]);
+      if (!f.c7_ask) return V('港の人たちに話を聞いて、セカンドを探す', ['tana', 7, 0], ['minato', 10, 2]);
+      if (!f.c7_meet) return G('渡し場にいる、セカンドと話す', ['tana', 7, 0], W4, ['watashi', 8, 4]);
+      if (!f.c7_raftgo) return G('もう一度、セカンドと話す', ['tana', 7, 0], W4, ['watashi', 8, 4]);
+      if (!f.c7_show) return G('いかだで、水の上を劇場へ', ['tana', 7, 0], W4, ['watashi', 14, 3], ['ikada1', 14, 5], ['ikada2', 14, 5]);
+      if (!f.c7_melt) return G('表の門から、劇場の外へ', ['gekijo', 0, 8]);
+      if (!f.c7_decide) return G('渡し場で、セカンドと話す', ['gekijo', 0, 8], ['tana', 7, 0], W4, ['watashi', 8, 4]);
+      if (!f.c7_zdoor) return G(here === 'ura' ? '泉の灯を弱らせずに、いちばん奥の扉まで運ぶ' : '劇場の裏から、沖の突堤へ', ['tana', 7, 0], W4, ['watashi', 14, 8], ['gekijo', 15, 0], ['ura', 6, 0]);
+      if (!f.c7_magic) return G('奥の小さな舞台へ', ['ura', 6, 0], ['oku7', 5, 2]);
+      if (!f.c7_r3) return G('沖の突堤へ', ['oku7', 5, 0], ['ikada3', 14, 5]);
+      if (!f.c7_sb) return G('突堤の先へ', ['ikada3', 14, 5], ['tottei', 5, 2]);
+      const ask = [['c7_k1', 4, 4], ['c7_k2', 7, 8], ['c7_k3', 14, 4], ['c7_k4', 16, 7]].filter(([k]) => !f[k]).map(([, x, y]) => ['minato', x, y]);
+      if (ask.length) return G('港の人たちに、どうしたいかを聞く', ['watashi', 0, 5], ...ask);
+      if (!f.c7_k5 || !f.c7_k6) return G('劇場の門の前へ', W4, ...[['c7_k5', 12, 9], ['c7_k6', 13, 8]].filter(([k]) => !f[k]).map(([, x, y]) => ['watashi', x, y]));
+      if (!f.c7_deck) return G('銀の舟のそばの、アンチモンと話す', W4, ['watashi', 6, 0]);
+      return G('目を開けた人と話す', ['kanpan', 5, 2]);
     }
     return null;
   }
@@ -410,6 +434,90 @@ const Maps = (() => {
     g.restore();
   }
 
+  // ================= 第 7 章：空席のいかだ =================
+  // s = { B: つながりの集合（'x,y|x,y'）, A: 空席の板, h: 空席の向き（0 上 / 1 右 / 2 下 / 3 左） }
+  // R = { w, h: 板を置ける範囲, an: 岸の綱につないだ板, g: 向こう岸のとなり, l: 手前の岸の右はしの列, flag: 渡ったフラグ }
+  // 板はマップ上で 1 マスおきに並び、あいだのマスに水素の子が座る。どの手も、逆に動かせば元に戻せる（テストで全部の状態を確かめている）
+  const RAFT = (() => {
+    const D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const key = (x, y) => x + ',' + y, P = k => k.split(',').map(Number);
+    const bond = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+    const nb = (s, c) => { const o = []; for (const e of s.B) { const [a, b] = e.split('|'); if (a === c) o.push(b); else if (b === c) o.push(a); } return o; };
+    const planks = s => { const o = new Set(); for (const e of s.B) e.split('|').forEach(c => o.add(c)); return o; };
+    const at = (c, i) => { const [x, y] = P(c); return key(x + D[i][0], y + D[i][1]); };
+    // 板 n に立って、向き i の相手に話しかける。動けば { s: 新しい状態, kind }、動けなければ { no: 理由 }
+    function talk(R, s, n, i) {
+      const q = at(n, i), bonded = s.B.has(bond(n, q)), N = nb(s, n);
+      if (n === s.A) return i === s.h ? { no: 'empty' } : { no: bonded && (q === R.an || nb(s, q).length > 1) ? 'path' : 'self' };
+      if (bonded && (q === R.an || nb(s, q).length > 1)) return { no: 'path' };
+      if (!nb(s, s.A).includes(n)) return { no: 'far', kind: bonded ? 'M' : 'H' };
+      if (!bonded) return N.length >= 2 ? { s: { B: s.B, A: n, h: i }, kind: 'H' } : { no: 'end' };      // 水素が移る。端の板は、空席を持てない
+      if (N.length - 1 < 2) return { no: 'thin' };
+      const t = at(s.A, s.h), [tx, ty] = P(t);
+      if (t !== q && (planks(s).has(t) || tx < 0 || ty < 0 || tx >= R.w || ty >= R.h)) return { no: 'narrow' };
+      const B = new Set(s.B); B.delete(bond(n, q)); B.add(bond(s.A, t));                                  // メチルが、板ごと移る
+      return { s: { B, A: n, h: i }, kind: 'M' };
+    }
+    const stable = s => nb(s, s.A).length === 3;                                                          // 第三級なら、揺れない
+    const bridged = (R, s) => stable(s) && planks(s).has(R.g);
+    const make = (...ch) => { const B = new Set(); for (const c of ch) for (let i = 1; i < c.length; i++) B.add(bond(c[i - 1], c[i])); return B; };
+    // 板の場所 → マップのマス
+    const pos = (R, c) => { const [a, b] = P(c); return [R.l + 2 + 2 * a, 3 + 2 * b]; };
+    const right = R => R.l + 2 * R.w + 2;
+    // そのマスを歩けるか。板の上なら plank
+    function tile(R, s, x, y) {
+      const l = R.l, r = right(R), ga = bridged(R, s);
+      if (x <= l || x >= r) return {};
+      if (x === l + 1) return y === pos(R, R.an)[1] ? { walk: true } : {};
+      if (x === r - 1) return y === pos(R, R.g)[1] && ga ? { walk: true } : {};
+      const a = (x - l - 2) / 2, b = (y - 3) / 2, pl = planks(s), int = Number.isInteger;
+      const end = c => c !== R.an && !(ga && c === R.g) && nb(s, c).length === 1;
+      if (int(a) && int(b)) { const c = key(a, b); return pl.has(c) && !end(c) ? { walk: true, plank: c } : {}; }
+      if (int(a) === int(b)) return {};
+      const u = int(a) ? [key(a, b - 0.5), key(a, b + 0.5)] : [key(a - 0.5, b), key(a + 0.5, b)];
+      return s.B.has(bond(...u)) && !end(u[0]) && !end(u[1]) ? { walk: true } : {};
+    }
+    const pack = s => ({ B: [...s.B], A: s.A, h: s.h }), unpack = r => ({ B: new Set(r.B), A: r.A, h: r.h });
+    return { D, nb, planks, at, bond, talk, stable, bridged, make, pos, right, tile, pack, unpack };
+  })();
+  const RAFTS = {
+    ikada1: { w: 5, h: 3, l: 1, an: '0,1', g: '4,1', flag: 'c7_r1', over: 'c7_over1',
+      start: () => ({ B: RAFT.make(['0,1', '1,1', '2,1', '3,1', '3,0', '4,0'], ['2,1', '2,2']), A: '3,0', h: 0 }) },
+    // gone: 渡り終えたあとは、人の姿に戻っている（いかだはない）
+    ikada2: { w: 6, h: 3, l: 0, an: '0,1', g: '5,1', flag: 'c7_r2', over: 'c7_over2', gone: true,
+      start: () => ({ B: RAFT.make(['0,1', '1,1', '2,1', '3,1', '4,1', '4,2', '3,2'], ['2,1', '2,2']), A: '4,1', h: 0 }) },
+    // 夜：はじめの形は、寝ている人の形。橋がかかって揺れが止まる形は、どれもはじめと別の骨格になる
+    ikada3: { w: 6, h: 3, l: 0, an: '0,1', g: '5,1', flag: 'c7_r3', night: true,
+      start: () => ({ B: RAFT.make(['0,1', '1,1', '2,1', '3,1', '4,1', '4,0', '5,0'], ['1,0', '1,1', '1,2'], ['4,1', '4,2', '5,2']), A: '3,1', h: 0 }) },
+  };
+
+  // ================= 第 7 章：プロトンの灯 =================
+  // 灯の強さ 4（泉のまま）> 3（酢酸の水路を通った）> 2（エーテル）> 1（水）> 0（灯なし）。水路に入ると、その溶媒の強さまで下がる（水平化効果）
+  // 扉は、札のある側（plate の向き）からしか開けられない。開いた扉は閉じない
+  const LAMP = {
+    map: 'ura', spring: [6, 10], guard: [7, 4], magic: [10, 11],
+    lights: ['灯なし', '赤い灯', '黄色の灯', '緑の灯', '青白い灯'], col: ['#445', '#ff5a4a', '#ffd84a', '#57e08a', '#a9e4ff'],
+    canal: { 水: [1, '水'], 醚: [2, 'エーテル'], 酢: [3, '酢酸'] },
+    need: { a: 1, l: 2, e: 3, z: 4 }, name: { a: 'アミド', l: 'アルコール', e: 'エーテル', z: 'ベンゼン' },
+    doors: { '5,2': ['l', 1], '2,4': ['e', 2], '12,4': ['e', 2], '5,6': ['a', 1], '7,8': ['a', 0], '6,0': ['z', 2] },
+    init: () => ({ l: 0, open: {} }),
+    // マス (x, y) に入ったあとの灯。取られたら steal
+    enter(m, st, x, y) {
+      const ch = m.grid[y][x], c = LAMP.canal[ch], was = st.l;
+      if (c && st.l > c[0]) st.l = c[0];
+      const near = Math.abs(x - LAMP.guard[0]) + Math.abs(y - LAMP.guard[1]) === 1;
+      if (near && st.l) { st.l = 0; return 'steal'; }
+      return st.l < was ? 'weak' : null;
+    },
+    // 扉 k を、向き dir（0 上 / 1 右 / 2 下 / 3 左）へ向いて調べる
+    tryDoor(st, k, dir) {
+      const [kind, plate] = LAMP.doors[k];
+      if ((dir + 2) % 4 !== plate) return 'back';
+      if (st.l < LAMP.need[kind]) return st.l ? 'weak' : 'dark';
+      st.open[k] = 1; return 'open';
+    },
+  };
+
   const MAPS = {
     lab: {
       name: 'カルボニア中央研究所',
@@ -425,8 +533,8 @@ const Maps = (() => {
         '#####D######',
       ],
       // 第 5 章をクリアしたセーブは、研究所に入ると第 6 章が始まる。長老に会ったあとで戻ると、テンポが来ている
-      onEnter: [{ flag: 'ch6', when: f => f.clear5, scene: 'c6_start' }, { flag: 'c6_tempo', when: f => f.c6_elder, scene: 'c6_tempo' }],
-      night6: true,
+      onEnter: [{ flag: 'ch6', when: f => f.clear5, scene: 'c6_start' }, { flag: 'c6_tempo', when: f => f.c6_elder, scene: 'c6_tempo' }, { flag: 'ch7', when: f => f.clear6, scene: 'c7_start' }],
+      night6: true, sky: f => f.c7_lab && !f.c7_boss ? 'night' : null,
       // ドラフトの奥の板を外すと、廃液街へ下りる階段がある（第 5 章から）
       passable: { '(': f => f.ch5 },
       openTile: { '(': '>' },
@@ -438,7 +546,7 @@ const Maps = (() => {
         B: { rest: true },
       },
       events: [
-        { x: 5, y: 3, sprite: 'prof', on: 'bump', when: f => !f.ch5 || f.c5_boss, scene: f => f.c6_boss ? 'lab_prof_c6end' : f.c6_peruo1 ? 'lab_prof_c6c' : f.c6_tempo ? 'lab_prof_c6b' : f.ch6 ? 'lab_prof_c6' : f.c5_boss ? 'lab_prof_c5end' : f.clear4 ? 'c5_start' : f.c4_boss ? 'lab_prof_c4end' : f.ch4 ? 'lab_prof_c4' : f.clear3 ? 'c4_start' : f.c3_boss ? 'lab_prof_c3end' : f.ch3 ? 'lab_prof_c3' : f.c2_boss ? 'lab_prof_c2end' : f.clear ? 'lab_prof3' : f.elder ? 'lab_prof2' : 'lab_prof' },
+        { x: 5, y: 3, sprite: 'prof', on: 'bump', when: f => !f.ch5 || f.c5_boss, scene: f => f.c7_boss ? 'lab_prof_c7end' : f.ch7 ? 'lab_prof_c7' : f.c6_boss ? 'lab_prof_c6end' : f.c6_peruo1 ? 'lab_prof_c6c' : f.c6_tempo ? 'lab_prof_c6b' : f.ch6 ? 'lab_prof_c6' : f.c5_boss ? 'lab_prof_c5end' : f.clear4 ? 'c5_start' : f.c4_boss ? 'lab_prof_c4end' : f.ch4 ? 'lab_prof_c4' : f.clear3 ? 'c4_start' : f.c3_boss ? 'lab_prof_c3end' : f.ch3 ? 'lab_prof_c3' : f.c2_boss ? 'lab_prof_c2end' : f.clear ? 'lab_prof3' : f.elder ? 'lab_prof2' : 'lab_prof' },
         { x: 5, y: 8, on: 'step', warp: { map: 'town', x: 5, y: 12, dir: 'down' } },
         { x: 2, y: 1, on: 'step', when: f => f.ch5, warp: { map: 'gesui', x: 5, y: 1, dir: 'down' } },
         // 第 5 章：地下へ行っているあいだ、灯台守とグリニャが研究所で待っている
@@ -447,10 +555,14 @@ const Maps = (() => {
         { x: 8, y: 4, sprite: 'ketohNoMono', when: f => f.clear4 && !f.ch5 },
         { x: 9, y: 6, sprite: 'achiralOpen', when: f => f.clear4 && !f.ch5 },
         // 第 5 章のあと：窓辺のボーカ。ベッドのそばの封筒（続編への伏線）
-        { x: 7, y: 6, sprite: 'boka', on: 'bump', when: f => f.c5_boss, scene: f => f.c6_boss ? 'c6_lab_boka_end' : f.ch6 ? 'c6_lab_boka' : 'c5_lab_boka' },
+        { x: 7, y: 6, sprite: 'boka', on: 'bump', when: f => f.c5_boss, scene: f => f.c7_boss ? 'c7_lab_boka_end' : f.ch7 ? 'c7_lab_boka' : f.c6_boss ? 'c6_lab_boka_end' : f.ch6 ? 'c6_lab_boka' : 'c5_lab_boka' },
         // 第 6 章：長老に会ったあとで戻ると、教授の机のそばにテンポがいる。章のあとも、研究所に残っている
         { x: 4, y: 3, sprite: 'tempo', on: 'bump', when: f => (f.c6_elder && !f.c6_tempo) || f.c6_boss, scene: 'c6_lab_tempo_end' },
-        { x: 10, y: 2, sprite: 'letter', on: 'bump', when: f => f.c5_boss, scene: 'c5_epi_letter' },
+        // 封筒は、第 7 章の終わりの夜に、なくなる
+        { x: 10, y: 2, sprite: 'letter', on: 'bump', when: f => f.c5_boss && !f.c7_boss, scene: 'c5_epi_letter' },
+        // 第 7 章：カチオーネと、使いの子
+        { x: 8, y: 6, sprite: 'cation', on: 'bump', when: f => (f.ch7 && !f.c7_go) || (f.c7_lab && !f.c7_cleave), scene: 'c7_go' },
+        { x: 5, y: 7, sprite: 'messenger', when: f => f.ch7 && !f.c7_go },
       ],
     },
 
@@ -568,7 +680,7 @@ const Maps = (() => {
         'Tooooooooooooooooooooo#wXwww>w#T',
         'Tooooooooooooooooooooo#wwXwwww#T',
         'Tooooooooooooooooooooo#########T',
-        'TssssssssssssssssssssssssssssssT',
+        '藪ssssssssssssssssssssssssssssssT',
         '~~~~~~pp~~~~pp~~~~~~~~~~=~~~~~~~',
         '~~~~~~pp~~~~pp~~~~~~~~~~=~~~~~~~',
         '~~~~~~pp~~~~pp~~~~~~~~~~=~~~~~~~',
@@ -583,10 +695,13 @@ const Maps = (() => {
       onEnter: { flag: 'c2_arrive', scene: 'c2_arrive' },
       encounters: { tiles: ['w'], when: f => f.night && f.c2_lens, enemies: ['nightMeso', 'mesoAldol'] },
       // 倉庫街の門は夜だけ開く
-      passable: { G: f => f.night },
+      // 西の藪は、第 7 章で、港の外れの浜への抜け道になる
+      passable: { G: f => f.night, '藪': f => f.ch7 },
+      openTile: { '藪': 's' },
       blockedText: { G: () => '倉庫街の門は閉まっている。夜にならないと開かないようだ。' },
       events: [
         { x: 0, y: 5, on: 'step', warp: { map: 'town', x: 20, y: 5, dir: 'left' } },
+        { x: 0, y: 13, on: 'step', when: f => f.ch7, warp: { map: 'hama', x: 15, y: 2, dir: 'left' } },
         // 建物
         { x: 20, y: 3, on: 'bump', scene: f => (f.c2_met || f.c2_boss) ? 'c2_inn' : 'c2_inn_first' },
         { x: 12, y: 3, on: 'step', when: f => !f.night, warp: { map: 'mansion', x: 6, y: 7, dir: 'up' } },
@@ -606,8 +721,8 @@ const Maps = (() => {
         { x: 6, y: 8, sprite: 'granny', on: 'bump', when: f => !f.night && (!f.c2_kidnap || f.c2_rescued), scene: f => f.c2_boss ? staged('c2_granny2', f) : f.c2_rescued ? 'c2_granny2' : 'c2_granny' },
         { x: 8, y: 8, sprite: 'twins', on: 'bump', when: f => !f.night, scene: f => staged('c2_twins_day', f) },
         // 第 3 章が始まったあとも、グリニャの船で港と王国の浜を行き来できる
-        { x: 12, y: 15, sprite: 'grignard', on: 'bump', when: f => (!f.night || f.ch3) && !((f.clear4 || f.ch5) && !f.c5_boss), scene: f => f.ch3 ? 'c3_ferry' : f.c2_boss ? 'c3_board' : 'c2_grignard' },
-        { x: 23, y: 20, sprite: 'keeper', on: 'bump', when: f => f.c5_boss, scene: 'c5_epi_keeper' },
+        { x: 12, y: 15, sprite: 'grignard', on: 'bump', when: f => (!f.night || f.ch3) && !((f.clear4 || f.ch5) && !f.c5_boss) && !(f.c7_yoru && !f.c7_boss), scene: f => f.ch3 ? 'c3_ferry' : f.c2_boss ? 'c3_board' : 'c2_grignard' },
+        { x: 23, y: 20, sprite: 'keeper', on: 'bump', when: f => f.c5_boss && !f.ch7, scene: 'c5_epi_keeper' },
         { x: 23, y: 20, sprite: 'keeper', on: 'bump', when: f => !f.night && !f.c2_boss, scene: f => (f.c2_clue2 && !f.c2_clue3) ? 'c2_lecture' : 'c2_keeper' },
         { x: 19, y: 4, sprite: 'innkeeper', on: 'bump', scene: f => (f.c2_met || f.c2_boss) ? 'c2_inn' : 'c2_inn_first' },
         // 夜
@@ -739,7 +854,7 @@ const Maps = (() => {
         { x: 16, y: 2, sprite: 'bht', on: 'bump', scene: f => f.c3_boss ? 'c3_guard_end' : 'c3_guard' },
         { x: 27, y: 5, on: 'step', warp: { map: 'tempo', x: 4, y: 6, dir: 'up' } },
         { x: 5, y: 9, sprite: 'octa', on: 'bump', scene: f => f.c3_boss ? 'c3_octa_end' : f.c3_octa ? 'c3_octa2' : 'c3_octa' },
-        { x: 12, y: 17, sprite: 'grignard', on: 'bump', when: f => !((f.clear4 || f.ch5) && !f.c5_boss), scene: f => f.c3_boss ? 'c3_grignard_end' : 'c3_grignard' },
+        { x: 12, y: 17, sprite: 'grignard', on: 'bump', when: f => !((f.clear4 || f.ch5) && !f.c5_boss) && !(f.c7_yoru && !f.c7_boss), scene: f => f.c3_boss ? 'c3_grignard_end' : 'c3_grignard' },
         { x: 14, y: 16, sprite: 'boat' },
         // 戦いのあと、テンポとラジカは塔の前にいる
         // 第 6 章からは、テンポは船でカルボニアへ来ている（研究所にいる）
@@ -1685,7 +1800,275 @@ const Maps = (() => {
         { x: 4, y: 2, sprite: 'peruo', on: 'bump', when: f => !f.c6_boss, scene: 'c6_boss' },
       ],
     },
+
+    // ================= 第 7 章 =================
+    // harbor: 結ばない港の中（〈脱離〉の技が 1 回多く使える） / sky: 'night'（夜）・'dusk'（夕方）・'dawn'（夜明け前）
+    hama: {
+      name: '港の外れの浜', ch: 7, bgm: f => f.c7_yoru && !f.c7_asa ? 'night' : 'port', sky: f => f.c7_yoru && !f.c7_asa ? 'night' : null,
+      grid: [
+        'TTTTTTTTTTTTTTTTT',
+        'T..f....TT...f..T',
+        'Tssssssssssssssss',
+        'TsssssssssssssssT',
+        'TsssssssssssssssT',
+        'TsssssssssssssssT',
+        'TsssssssssssssssT',
+        'TssssssssssssppsT',
+        '~~~~~~~~~~~~~pp~~',
+        '~~~~~~~~~~~~~pp~~',
+        '~~~~~~~~~~~~~pp~~',
+      ],
+      onEnter: { flag: 'c7_hama', when: f => f.ch7, scene: 'c7_hama' },
+      events: [
+        { x: 16, y: 2, on: 'step', warp: { map: 'port', x: 1, y: 13, dir: 'right' } },
+        { x: 3, y: 3, sprite: 'keeper', on: 'bump', when: f => f.ch7, scene: f => f.c7_boss ? 'c7_keeper_end' : 'c7_wait' },
+        // 石：白は塩素、クリーム色は臭素、黄色はヨウ素の人。白い石は、アンモニア水で溶ける
+        ...[4, 6].flatMap(y => [...'wwcwywwcwy'].map((k, i) => ({ x: 2 + i, y, sprite: { w: 'stoneW', c: 'stoneC', y: 'stoneY' }[k], on: 'bump',
+          when: k === 'w' ? f => !f.c7_white : (y === 4 || k === 'y') && i > 3 ? null : f => !f.c7_asa,
+          text: { w: '白い石だ。日の当たる側だけが、黒ずんでいる。', c: '淡いクリーム色の石だ。……臭素の人が、眠っている。', y: '黄色い石だ。……ヨウ素の人が、眠っている。' }[k] }))),
+        ...[[3, 5], [6, 5], [8, 6], [10, 3]].map(([x, y]) => ({ x, y, sprite: 'clman', on: 'bump', when: f => f.c7_white && !f.c7_yoru, scene: 'c7_clpeople' })),
+        { x: 12, y: 5, sprite: 'chloro', on: 'bump', when: f => f.c7_kuro && !f.c7_ice || f.c7_asa, scene: f => f.c7_boss ? 'c7_kuro_end' : 'c7_kuro2' },
+        { x: 13, y: 5, sprite: 'third', on: 'bump', when: f => f.c7_asa, scene: 'c7_third_end' },
+        { x: 9, y: 3, sprite: 'kumil', on: 'bump', when: f => f.c7_asa, scene: 'c7_kumil_end' },
+        { x: 6, y: 8, sprite: 'silverBoat', when: f => f.c7_yoru && !f.c7_boat },
+        { x: 13, y: 9, sprite: 'grignard', when: f => f.c7_boat && !f.c7_ice || f.c7_asa && !f.c7_boss },
+      ],
+    },
+    tana: {
+      name: '氷の棚', ch: 7, bgm: 'harbor', harbor: true,
+      // 白い雪のマスでだけ、敵が出る。氷の上だけを歩けば、避けて抜けられる
+      encounters: { tiles: ['雪'], when: f => !f.c7_sb, enemies: ['c7Proton', 'c7Proton', 'c7HF', 'c7BF3'] },
+      grid: [
+        '壁壁壁壁壁壁凍凍凍壁壁壁壁壁壁',
+        '壁雪雪雪凍凍凍凍凍凍雪雪雪雪壁',
+        '壁雪雪凍~~~凍凍雪雪雪~~壁',
+        '壁凍凍凍~~~凍凍凍雪雪~~壁',
+        '壁凍雪雪雪~~~~凍凍凍凍凍壁',
+        '壁凍雪雪雪雪~~~~~凍雪雪壁',
+        '壁凍凍凍凍雪雪雪凍凍凍凍雪雪壁',
+        '壁~~~凍凍雪雪凍~~~雪雪壁',
+        '壁~~~~凍凍凍凍~~~~凍壁',
+        '壁雪雪凍凍凍凍凍凍凍凍凍凍凍壁',
+        '~~~~~~凍凍凍~~~~~~',
+      ],
+      events: [
+        ...[6, 7, 8].map(x => ({ x, y: 0, on: 'step', warp: { map: 'minato', x: x + 3, y: 11, dir: 'up' } })),
+        ...[6, 7, 8].map(x => ({ x, y: 10, on: 'step', text: 'グリニャの船は、もう見えない。……帰りは、旗を振る約束だ。' })),
+        { x: 1, y: 9, sprite: 'chest', on: 'bump', chest: { item: 'energy', flag: 'chest7a' } },
+      ],
+    },
+    minato: {
+      name: '結ばない港', ch: 7, bgm: f => f.c7_sb ? null : 'harbor', harbor: true, sky: f => f.c7_sb ? 'dawn' : f.c7_decide ? 'night' : f.c7_melt ? 'dusk' : null,
+      // 割：アンチモンに勝ったあと、割れて海の水になるところ
+      grid: [
+        '壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁',
+        '壁白白白白凍凍凍凍凍凍凍凍凍凍凍白白白白壁',
+        '壁白戸白白凍凍凍凍凍凍凍凍凍凍凍白白戸白壁',
+        '壁凍凍凍凍凍割割凍凍凍凍割凍凍凍凍凍凍凍壁',
+        '壁凍凍凍凍凍割割凍凍凍凍割割凍凍凍凍割凍壁',
+        '壁割凍凍凍凍凍凍凍割割凍凍割凍凍凍割割凍壁',
+        '壁割割凍凍凍凍凍割割割割凍凍凍凍凍凍凍凍凍',
+        '壁割割割凍凍凍凍凍割割凍凍凍凍凍凍凍凍割壁',
+        '壁凍割凍凍割凍凍凍凍凍凍凍割割凍凍割割割壁',
+        '壁白白白白割割凍凍凍凍凍割割割凍白白白白壁',
+        '壁白白戸白凍割凍凍凍凍凍凍割凍凍白戸白白壁',
+        '壁凍凍凍凍凍凍凍凍凍凍凍凍凍凍凍凍凍凍凍壁',
+        '壁壁壁壁壁壁壁壁壁凍凍凍壁壁壁壁壁壁壁壁壁',
+      ],
+      onEnter: { flag: 'c7_port', scene: 'c7_port' },
+      passable: { 割: f => !f.c7_sb }, openTile: { 割: '凍' },
+      blockedText: { 割: '氷が割れて、黒い海の水が見えている。' },
+      inspect: { 戸: { rest: true, lines: ['空いている部屋だ。冷たくて、静かで、よく眠れた。', 'HP が全回復した。（セーブしました）'] }, 白: '白い建物だ。窓にも器にも、ガラスがない。' },
+      events: [
+        ...[9, 10, 11].map(x => ({ x, y: 12, on: 'step', when: f => !f.c7_sb, warp: { map: 'tana', x: x - 3, y: 1, dir: 'down' } })),
+        ...[9, 10, 11].map(x => ({ x, y: 12, on: 'step', when: f => f.c7_sb, text: '氷の棚のほうは、もう海の水だ。' })),
+        { x: 20, y: 6, on: 'bump', when: f => !f.c7_ask, text: ['この先は、水辺へ続いているらしい。', '（……まずは、広場の人たちに話を聞いてみよう。奥には、アンチモンもいる）'] },
+        { x: 20, y: 6, on: 'step', when: f => f.c7_ask, warp: { map: 'watashi', x: 1, y: 5, dir: 'right' } },
+        { x: 10, y: 2, sprite: 'antimon', on: 'bump', when: f => !f.c7_decide, scene: f => f.c7_ask ? 'c7_sbtalk2' : 'c7_sbtalk' },
+        { x: 12, y: 2, sprite: 'cation', when: f => f.c7_port && !f.c7_in },
+        { x: 4, y: 4, sprite: 'kumil', on: 'bump', when: f => !f.c7_k1, scene: f => f.c7_sb ? 'c7_ask1' : 'c7_kumil' },
+        { x: 7, y: 8, sprite: 'trityl', on: 'bump', when: f => !f.c7_k2, scene: f => f.c7_sb ? 'c7_ask2' : 'c7_tori' },
+        { x: 14, y: 4, sprite: 'tropy', on: 'bump', when: f => !f.c7_k3, scene: f => f.c7_sb ? 'c7_ask3' : 'c7_tropy' },
+        { x: 16, y: 7, sprite: 'adaman', on: 'bump', when: f => !f.c7_k4, scene: f => f.c7_sb ? 'c7_ask4' : 'c7_ada' },
+        // 住人のそばの小さな灯（対になる陰イオン）。いつも 2 歩はなれている。住人が船へ行くと、ついていく
+        ...[[2, 4, 'c7_k1'], [7, 10, 'c7_k2'], [14, 2, 'c7_k3'], [18, 7, 'c7_k4']].map(([x, y, k]) => ({ x, y, sprite: 'sbLamp', on: 'bump', when: f => !f[k],
+          text: 'アンチモンの一族の灯だ。住人の少し離れたところで、静かに光っている。近づきすぎず、遠すぎない。' })),
+      ],
+    },
+    watashi: {
+      name: '渡し場', ch: 7, bgm: f => f.c7_sb ? null : 'harbor', harbor: true, sky: f => f.c7_sb ? 'dawn' : f.c7_decide ? 'night' : f.c7_melt ? 'dusk' : null,
+      // 閉：劇場の表の門。ショーのあと、氷がゆるんで開く
+      grid: [
+        '~~~~~~綱綱~~~~~~~',
+        '~~~~~~割割~~~~~~~',
+        '壁凍凍凍凍凍凍凍凍凍凍~~~~',
+        '壁凍凍凍凍凍凍凍凍凍凍凍凍凍凍',
+        '壁凍凍凍凍凍凍凍凍凍凍~~~~',
+        '凍凍凍凍凍凍凍凍凍凍凍~~~~',
+        '壁凍凍凍凍凍凍凍凍凍凍~~~~',
+        '壁凍凍凍凍凍凍凍凍凍凍~~~~',
+        '壁凍凍凍凍凍凍凍凍凍凍凍凍凍閉',
+        '壁凍凍凍凍凍凍凍凍凍凍~~~~',
+        '壁壁壁壁壁壁壁壁壁壁壁壁壁壁壁',
+      ],
+      onEnter: { flag: 'c7_melt', when: f => f.c7_show, scene: 'c7_melt' },
+      passable: { 割: f => !f.c7_decide || f.c7_sb, 閉: f => f.c7_show }, openTile: { 割: '凍', 閉: '出' }, swap: { 綱: f => f.c7_sb ? '凍' : null },
+      blockedText: {
+        綱: '綱の先は、沖へ続いている。', 割: '氷が割れて、黒い水面が広がっている。もう、歩いては渡れない。',
+        閉: '劇場の表の門だ。凍りついていて、開かない。',
+      },
+      events: [
+        { x: 0, y: 5, on: 'step', warp: { map: 'minato', x: 19, y: 6, dir: 'left' } },
+        { x: 8, y: 4, sprite: 'second', on: 'bump', when: f => !f.c7_decide, scene: f => f.c7_melt ? 'c7_dusk' : f.c7_raftgo ? 'c7_second3' : f.c7_meet ? 'c7_second2' : 'c7_second' },
+        { x: 14, y: 3, on: 'bump', when: f => !f.c7_raftgo, text: ['水辺だ。向こうの氷に、赤い幕の劇場が見える。', '（渡るには、セカンドに頼むしかなさそうだ）'] },
+        { x: 14, y: 3, on: 'step', when: f => f.c7_raftgo && !f.c7_show, warp: { map: 'ikada1', x: 1, y: 5, dir: 'right' } },
+        { x: 14, y: 3, on: 'bump', when: f => f.c7_show, text: 'いかだ組の子らは、もう帰ったあとだ。' },
+        { x: 14, y: 8, on: 'step', when: f => f.c7_show && !f.c7_sb, warp: { map: 'gekijo', x: 1, y: 8, dir: 'right' } },
+        // 港が崩れはじめたあと
+        { x: 12, y: 9, sprite: 'magicWet', on: 'bump', when: f => f.c7_sb, scene: f => f.c7_k5 ? 'c7_ask5b' : 'c7_ask5' },
+        { x: 13, y: 8, sprite: 'butyl4', on: 'bump', when: f => f.c7_sb, scene: f => f.c7_k6 ? 'c7_ask6b' : 'c7_ask6' },
+        { x: 6, y: 0, sprite: 'antimon', on: 'bump', when: f => f.c7_k1 && f.c7_k2 && f.c7_k3 && f.c7_k4 && f.c7_k5 && f.c7_k6 && !f.c7_left, scene: 'c7_bye' },
+        { x: 7, y: 0, sprite: 'silverBoat2', when: f => f.c7_k1 && f.c7_k2 && f.c7_k3 && f.c7_k4 && f.c7_k5 && f.c7_k6 && !f.c7_left },
+      ],
+    },
+    ikada1: {
+      name: '渡し場の水面', ch: 7, bgm: 'harbor', harbor: true,
+      grid: ['壁壁~~~~~~~~~~~壁壁', ...Array(4).fill('壁凍~~~~~~~~~~~凍壁'), '凍凍~~~~~~~~~~~凍凍', ...Array(4).fill('壁凍~~~~~~~~~~~凍壁'), '壁壁~~~~~~~~~~~壁壁'],
+      events: [
+        { x: 0, y: 5, on: 'step', warp: { map: 'watashi', x: 13, y: 3, dir: 'left' } },
+        { x: 14, y: 5, on: 'step', warp: { map: 'ikada2', x: 0, y: 5, dir: 'right' } },
+      ],
+    },
+    ikada2: {
+      name: '劇場の前の水面', ch: 7, bgm: 'harbor', harbor: true,
+      grid: ['壁~~~~~~~~~~~~~壁', ...Array(9).fill('凍~~~~~~~~~~~~~凍'), '壁~~~~~~~~~~~~~壁'],
+      events: [{ x: 0, y: 4, sprite: 'rafter', when: f => f.c7_r2 }],
+    },
+    ikada3: {
+      name: '夜の沖', ch: 7, bgm: () => null, harbor: true, sky: () => 'night',
+      grid: ['壁~~~~~~~~~~~~~壁', ...Array(9).fill('凍~~~~~~~~~~~~~凍'), '凍~~~~~~~~~~~~~壁'],
+      onEnter: { flag: 'c7_oki', scene: 'c7_oki' },
+      events: [
+        { x: 0, y: 10, on: 'step', warp: { map: 'oku7', x: 5, y: 1, dir: 'down' } },
+        { x: 14, y: 5, on: 'step', warp: { map: 'tottei', x: 1, y: 8, dir: 'right' } },
+      ],
+    },
+    gekijo: {
+      name: 'マジックの劇場', ch: 7, bgm: f => f.c7_melt ? 'harbor' : 'show', harbor: true,
+      grid: [
+        '幕幕幕幕幕幕幕幕幕幕幕幕幕幕幕扉幕',
+        '幕幕台台台台台台台台台台台幕幕床幕',
+        '幕幕台台台台台台台台台台台幕幕床幕',
+        '幕床床床床床床床床床床床床床床床幕',
+        '幕床席床床席床床席床床席床床席床幕',
+        '幕床床床床床床床床床床床床床床床幕',
+        '幕床席床床席床床席床床席床床席床幕',
+        '幕床床床床床床床床床床床床床床床幕',
+        '閉床床床床床床床床床床床床床床床幕',
+        '幕床床床床床床床床床床床床床床床幕',
+        '幕幕幕幕幕幕幕幕幕幕幕幕幕幕幕幕幕',
+      ],
+      onEnter: { flag: 'c7_show', scene: 'c7_show' },
+      passable: { 扉: f => f.c7_decide, 閉: f => f.c7_show }, openTile: { 扉: '出', 閉: '出' },
+      blockedText: { 扉: '劇場の裏への扉だ。……いまは、用がない。' },
+      inspect: { 席: '客席だ。2 席ずつ、間を空けて座るようになっている。' },
+      events: [
+        { x: 0, y: 8, on: 'step', warp: { map: 'watashi', x: 13, y: 8, dir: 'left' } },
+        { x: 15, y: 0, on: 'step', when: f => f.c7_decide, warp: { map: 'ura', x: 7, y: 11, dir: 'up' } },
+        { x: 7, y: 2, sprite: 'magic', on: 'bump', when: f => !f.c7_decide, scene: 'c7_show2' },
+        // 変身の箱：入る前は 4 人とも違う形。出てくると、みんな同じ姿
+        ...['butN', 'butS', 'butI', 'butT'].map((k, i) => ({ x: 9 + i, y: 1, sprite: f => f.c7_box ? 'butyl' : k, on: 'bump', when: f => f.c7_quad && !f.c7_decide, scene: 'c7_quad2' })),
+        ...[[2, 4, 'crowdA'], [8, 4, 'crowdB'], [14, 4, 'crowdA'], [5, 6, 'crowdB'], [11, 6, 'crowdA']].map(([x, y, sprite]) => ({ x, y, sprite, on: 'bump', when: f => !f.c7_decide, text: '客席の人は、まだ舞台のほうを見ている。' })),
+      ],
+    },
+    // プロトンの灯。3 × 3 の部屋。扉・泉・見張りは game.js が LAMP から出す
+    ura: {
+      name: '劇場の裏', ch: 7, bgm: 'harbor', harbor: true,
+      grid: [
+        '幕幕幕幕幕幕床幕幕幕幕幕幕幕幕幕',
+        '幕床床床床幕床床床床幕床床床床幕',
+        '幕床床床床床床床床床醚床床床床幕',
+        '幕床床床床幕床床床床幕床床床床幕',
+        '幕幕床幕幕幕幕床幕幕幕幕床幕幕幕',
+        '幕床床床床幕床床床床幕床床床床幕',
+        '幕床床床床床床床床床酢床床床床幕',
+        '幕床床床床幕床床床床幕床床床床幕',
+        '幕幕酢幕幕幕幕床幕幕幕幕水幕幕幕',
+        '幕床床床床幕床床床床幕床床床床幕',
+        '幕床床床床幕床床床床水床床床床幕',
+        '幕床床床床幕床床床床幕床床床床幕',
+        '幕幕幕幕幕幕幕床幕幕幕幕幕幕幕幕',
+      ],
+      onEnter: { flag: 'c7_ura', scene: 'c7_ura' },
+      events: [
+        { x: 7, y: 12, on: 'step', warp: { map: 'gekijo', x: 15, y: 1, dir: 'down' } },
+        { x: 6, y: 0, on: 'step', when: f => f.c7_zdoor, warp: { map: 'oku7', x: 5, y: 6, dir: 'up' } },
+        { x: 1, y: 11, sprite: 'chest', on: 'bump', chest: { item: 'book', flag: 'chest7b' } },
+        { x: 9, y: 10, on: 'step', when: f => !f.c7_l1, scene: 'c7_l1', once: 'c7_l1' },
+        ...[[7, 7], [6, 6], [9, 6]].map(([x, y]) => ({ x, y, on: 'step', when: f => !f.c7_l3, scene: 'c7_l3', once: 'c7_l3' })),
+      ],
+    },
+    oku7: {
+      name: '奥の小さな舞台', ch: 7, bgm: 'harbor', harbor: true,
+      grid: [
+        '幕幕幕幕幕閉幕幕幕幕幕',
+        '幕台台台台台台台台台幕',
+        '幕台台台台台台台台台幕',
+        '幕台台台台台台台台台幕',
+        '幕床床床床床床床床床幕',
+        '幕床席床席床席床席床幕',
+        '幕床床床床床床床床床幕',
+        '幕幕幕幕幕床幕幕幕幕幕',
+      ],
+      onEnter: { flag: 'c7_oku', scene: 'c7_oku' },
+      passable: { 閉: f => f.c7_magic }, openTile: { 閉: '出' },
+      blockedText: { 閉: '沖へ出る戸だ。' }, inspect: { 席: '客席には、誰もいない。' },
+      events: [
+        { x: 5, y: 7, on: 'step', warp: { map: 'ura', x: 6, y: 1, dir: 'down' } },
+        { x: 5, y: 0, on: 'step', when: f => f.c7_magic, warp: { map: 'ikada3', x: 0, y: 9, dir: 'up' } },
+        { x: 5, y: 2, sprite: 'magic', on: 'bump', when: f => f.c7_zdoor && !f.c7_magic, scene: f => f.c7_mtalk ? 'c7_mretry' : 'c7_oku' },
+      ],
+    },
+    tottei: {
+      name: '沖の突堤', ch: 7, bgm: () => null, harbor: true, sky: () => 'night',
+      grid: [
+        '~~~~~~~~~~~',
+        '~~~~石石石~~~~',
+        '~~~~石石石~~~~',
+        '~~~~石石石~~~~',
+        '~~~~~石~~~~~',
+        '~~~~~石~~~~~',
+        '~~~~~石~~~~~',
+        '~~~~~石~~~~~',
+        '石石石石石石~~~~~',
+        '~~~~~~~~~~~',
+        '~~~~~~~~~~~',
+      ],
+      events: [
+        { x: 0, y: 8, on: 'step', warp: { map: 'ikada3', x: 14, y: 5, dir: 'left' } },
+        { x: 5, y: 4, on: 'step', when: f => !f.c7_saw, scene: 'c7_tottei' },
+        { x: 5, y: 2, sprite: 'antimon', on: 'bump', when: f => f.c7_magic && !f.c7_sb, scene: f => f.c7_saw ? 'c7_sretry' : 'c7_tottei' },
+      ],
+    },
+    kanpan: {
+      name: 'グリニャの船', ch: 7, bgm: () => null, sky: () => 'dawn',
+      grid: [
+        '~~~~~~~~~~~',
+        '~ppppppppp~',
+        '~pppppppppp',
+        '~pppppppppp',
+        '~ppppppppp~',
+        '~~~~~~~~~~~',
+      ],
+      events: [
+        { x: 5, y: 2, sprite: 'third', on: 'bump', when: f => f.c7_deck && !f.c7_asa, scene: 'c7_third' },
+        { x: 9, y: 3, sprite: 'grignard', on: 'bump', when: f => f.c7_deck && !f.c7_asa, text: 'グリニャは、黙って舵を握っている。' },
+        { x: 6, y: 1, sprite: 'cation', on: 'bump', when: f => f.c7_deck && !f.c7_asa, text: 'カチオーネが、毛布をたたんでいる。……目を開けた人のほうを、そっと指さした。' },
+        ...[[2, 2, 'kumil'], [2, 4, 'trityl'], [7, 4, 'rafter'], [8, 1, 'tropy']].map(([x, y, sprite]) => ({ x, y, sprite, on: 'bump', when: f => f.c7_deck && !f.c7_asa, text: '（黙って、沖のほうを見ている）' })),
+        ...[[1, 3], [3, 1], [9, 4]].map(([x, y]) => ({ x, y, sprite: 'sbLamp', when: f => f.c7_deck && !f.c7_asa })),
+      ],
+    },
   };
 
-  return { MAPS, pillarsLit, goalOf, EXTRACT, CHAIN, SLOPE };
+  return { MAPS, pillarsLit, goalOf, EXTRACT, CHAIN, SLOPE, RAFT, RAFTS, LAMP };
 })();

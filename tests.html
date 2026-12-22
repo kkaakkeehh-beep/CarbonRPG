@@ -202,7 +202,10 @@
     // 第 6 章の進み具合
     const c6Order = ['clear5', 'ch6', 'c6_elder', 'c6_tempo', 'c6_toko', 'c6_lane_in', 'c6_lane', 'c6_chika_in', 'c6_chika', 'c6_kuramae_in', 'c6_kuramae', 'c6_night', 'c6_kura', 'c6_peruo1', 'c6_slope', 'c6_boxes', 'c6_top', 'c6_boss'];
     const c6Steps = c6Order.map((_, i) => Object.fromEntries([...c3Order, ...c4Order, ...c5Order, ...c6Order.slice(0, i + 1)].map(k => [k, true])));
-    const flagSets = [{}, flagsAll, { ...flagsAll, night: true }, { night: true }, { c2_lens: true }, { c2_clue2: true }, ...c3Steps, ...c4Steps, ...c5Steps, ...c6Steps];
+    const c7Order = ['clear6', 'ch7', 'c7_go', 'c7_hama', 'c7_white', 'c7_kuro', 'c7_yoru', 'c7_boat', 'c7_ice', 'c7_port', 'c7_in', 'c7_ask', 'c7_meet', 'c7_raftgo', 'c7_r1', 'c7_r2', 'c7_show', 'c7_quad', 'c7_box', 'c7_melt', 'c7_decide',
+      'c7_ura', 'c7_l1', 'c7_l2', 'c7_l3', 'c7_zdoor', 'c7_oku', 'c7_mtalk', 'c7_magic', 'c7_oki', 'c7_r3', 'c7_saw', 'c7_sb', 'c7_k1', 'c7_k2', 'c7_k3', 'c7_k4', 'c7_k5', 'c7_k6', 'c7_left', 'c7_deck', 'c7_asa', 'c7_lab', 'c7_cleave', 'c7_boss'];
+    const c7Steps = c7Order.map((_, i) => Object.fromEntries([...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order.slice(0, i + 1)].map(k => [k, true])));
+    const flagSets = [{}, flagsAll, { ...flagsAll, night: true }, { night: true }, { c2_lens: true }, { c2_clue2: true }, ...c3Steps, ...c4Steps, ...c5Steps, ...c6Steps, ...c7Steps];
     for (const [id, m] of Object.entries(Maps.MAPS)) {
       const W = m.grid[0].length;
       m.grid.forEach((row, y) => { if (row.length !== W) mapBad.push(`${id}: ${y} 行目の幅が ${row.length}（期待 ${W}）`); });
@@ -227,6 +230,7 @@
     const scBad = [];
     for (const [id, steps] of Object.entries(Story.SCENES)) for (const st of steps) {
       if (st.do === 'battle' && !GameData.ENEMIES[st.e]) scBad.push(`${id}: 敵 ${st.e} がない`);
+      if (st.do === 'go' && !Story.SCENES[st.id]) scBad.push(`${id}: 続きの場面 ${st.id} がない`);
       if (st.do === 'choice') for (const o of st.opts) if (o.go && !Story.SCENES[o.go]) scBad.push(`${id}: 選択肢の先 ${o.go} がない`);
       if (st.do === 'warp') { const m = Maps.MAPS[st.map]; if (!m) scBad.push(`${id}: ワープ先 ${st.map} がない`); else if (Sprites.SOLID.has(m.grid[st.y][st.x])) scBad.push(`${id}: ワープ先 (${st.x},${st.y}) が壁`); }
       if (!st.do && !st.t) scBad.push(`${id}: 台詞が空`);
@@ -245,7 +249,7 @@
     // 話しかけるイベントは、となりのどこかに歩ける場所がある（囲まれて届かない人がいない）
     for (const [id, m] of Object.entries(Maps.MAPS)) for (const e of m.events) {
       if (e.on !== 'bump') continue;
-      const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const r = m.grid[e.y + dy]; return r && r[e.x + dx] && !Sprites.SOLID.has(r[e.x + dx]); });
+      const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const r = m.grid[e.y + dy]; return r && r[e.x + dx] && (!Sprites.SOLID.has(r[e.x + dx]) || (m.passable && m.passable[r[e.x + dx]])); });
       if (!open) scBad.push(`${id}: ${e.sprite || 'イベント'} (${e.x},${e.y}) のまわりに歩ける場所がない`);
     }
     check('台本の参照先（敵・台詞）', !scBad.length, scBad.join('\n'));
@@ -253,7 +257,7 @@
     // ---- 話している人の顔：台本の話者に、顔の絵が決まっている ----
     const faceBad = [], compNames = GameData.COMPANIONS.map(c => c.name);
     for (const [id, steps] of Object.entries(Story.SCENES)) for (const st of steps) {
-      if (!st.w || st.w.startsWith('@') || st.w === 'カーボ' || compNames.includes(st.w)) continue;
+      if (!st.w || st.w.startsWith('@') || st.w === 'カーボ' || st.w === '〈脱離〉' || compNames.includes(st.w)) continue;
       if (!Story.FACES[st.w]) faceBad.push(`${id}: 話者「${st.w}」の顔がない`);
     }
     for (const [w, v] of Object.entries(Story.FACES)) for (const f of flagSets) {
@@ -290,13 +294,13 @@
 
     // ---- いまの目的：物語の順にフラグを立てても、クリアまで目的が途切れず、印の場所がマップの中にある ----
     const goalOrder = ['started', 'elder', 'f_entry', 'sisters', 'duo', 'boss', 'clear', 'c2_arrive', 'c2_met', 'c2_lens', 'c2_pier', 'c2_kidnap', 'c2_rescued',
-      'c2_clue2', 'c2_clue3', 'c2_chase', 'c2_reveal', ...c3Order, ...c4Order, ...c5Order, ...c6Order];
+      'c2_clue2', 'c2_clue3', 'c2_chase', 'c2_reveal', ...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order];
     const goalBad = [];
     goalOrder.forEach((k, i) => {
       const base = Object.fromEntries(goalOrder.slice(0, i + 1).map(x => [x, true]));
       for (const night of [false, true]) {
         const g = Maps.goalOf({ ...base, night });
-        if (k === 'c3_boss' || k === 'c4_boss' || k === 'c5_boss' || k === 'c6_boss') { if (g) goalBad.push(`${k} のあとにも目的が残っている`); continue; }
+        if (k === 'c3_boss' || k === 'c4_boss' || k === 'c5_boss' || k === 'c6_boss' || k === 'c7_boss') { if (g) goalBad.push(`${k} のあとにも目的が残っている`); continue; }
         if (!g || !g.t) { goalBad.push(`${k} のあとに目的がない`); continue; }
         if (!g.to.length) goalBad.push(`${k}: 目的の場所 to がない`);
         for (const [mp, x, y] of [...g.at, ...g.to]) { const m = Maps.MAPS[mp]; if (!m || !(m.grid[y] && m.grid[y][x])) goalBad.push(`${k}: 印 ${mp} (${x},${y}) がマップ外`); }
@@ -307,7 +311,7 @@
     for (const here of ['port', 'town', 'lab']) { const g = Maps.goalOf(midC3, here); if (!g || g.at[0][0] !== 'port') goalBad.push(`第 3 章で ${here} にいるとき、船の案内がない`); }
     if (Maps.goalOf(midC3, 'capital').t !== Maps.goalOf(midC3).t) goalBad.push('王都の中で、船の案内が出てしまう');
     // 前の章の記録が欠けたセーブでも、前の章の目的に戻らない
-    for (const [fl, want] of [[{ started: true, clear5: true, c5_boss: true }, '第 6 章'], [{ started: true, clear4: true, ch5: true }, '地下'], [{ started: true, clear3: true, ch4: true }, '山道'], [{ started: true, ch3: true }, '城門'], [{ started: true, clear: true, ch2: true }, 'カルボニル港']]) {
+    for (const [fl, want] of [[{ started: true, clear6: true, c6_boss: true }, '第 7 章'], [{ started: true, clear5: true, c5_boss: true }, '第 6 章'], [{ started: true, clear4: true, ch5: true }, '地下'], [{ started: true, clear3: true, ch4: true }, '山道'], [{ started: true, ch3: true }, '城門'], [{ started: true, clear: true, ch2: true }, 'カルボニル港']]) {
       const g = Maps.goalOf(fl);
       if (!g || !g.t.includes(want)) goalBad.push(`${Object.keys(fl).join(',')} のとき、目的が「${g && g.t}」（期待：${want}）`);
     }
@@ -322,15 +326,18 @@
     }
     for (const L of Maps.EXTRACT.locks) setFlags.add(L.flag);                   // 分液区の扉
     for (const id of Object.keys(Maps.EXTRACT.residents)) setFlags.add('c5t_' + id);   // 分液区の住人と話した
+    for (const m of Object.values(Maps.MAPS)) for (const e of m.events) if (e.once) setFlags.add(e.once);
+    for (const R of Object.values(Maps.RAFTS)) setFlags.add(R.flag);            // いかだを渡った
+    for (const k of ['c7_l2', 'c7_zdoor']) setFlags.add(k);                     // プロトンの灯（game.js の lampStep / lampAct）
     for (const [ch, fs] of Object.entries(DevStart.flags)) {
       for (const f of fs) if (!setFlags.has(f) && !/^(clear\d?|ch\d)$/.test(f)) devBad.push(`第 ${ch} 章の ${f} は、どこでも立たない`);
       if (!fs.includes(ch === '1' ? 'clear' : `clear${ch}`)) devBad.push(`第 ${ch} 章のフラグに clear がない`);
       if (!DevStart.lv[ch] || DevStart.money[ch] == null) devBad.push(`第 ${ch} 章のレベルか研究費がない`);
     }
-    for (let n = 2; n <= 7; n++) {
+    for (let n = 2; n <= 8; n++) {
       const fl = Object.fromEntries(Object.entries(DevStart.flags).filter(([c]) => +c < n).flatMap(([, fs]) => fs.map(f => [f, true])));
       const g = Maps.goalOf(fl);
-      if (n === 7 ? g : !g) devBad.push(`第 ${n} 章のはじめの目的が「${g && g.t}」`);
+      if (n === 8 ? g : !g) devBad.push(`第 ${n} 章のはじめの目的が「${g && g.t}」`);
     }
     check('開発者メニューで選べる章のはじめの状態', !devBad.length, devBad.join('\n'));
 
@@ -397,7 +404,7 @@
     // ---- 人が、細い道をふさがない（各章のはじめとその後の世界で、入り口から行ける場所が、人のせいで減らない） ----
     // 婚礼の広間は、式の参列者が道をふさぐ場面なので除く。宝箱・扉・看板などの物は数えない
     const blockBad = [], OBJ = /^(chest|rotDoor|sign|pillar|lamp|pump|ladder|lock|boat|ship|mol|brineTap)/;
-    for (let n = 2; n <= 7; n++) {
+    for (let n = 2; n <= 8; n++) {
       const f = Object.fromEntries(Object.entries(DevStart.flags).filter(([c]) => +c < n).flatMap(([, fs]) => fs.map(k => [k, true])));
       for (const [id, m] of Object.entries(Maps.MAPS)) {
         if (m.layer || m.mirror || id === 'chapel') continue;
@@ -412,7 +419,7 @@
             while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k) || !pass(nx, ny) || obj.has(k) || (withNpc && npc.has(k))) continue; seen.add(k); q.push([nx, ny]); } }
             return seen; };
           const a = bfs(true), b = bfs(false), lost = [...b].filter(k => !a.has(k) && !npc.has(k));
-          if (lost.length > 2) blockBad.push(`${n === 7 ? 'その後の世界' : `第 ${n} 章のはじめ`}：${id}（${sid} から）で ${lost.length} マス行けない（${people.filter(e => b.has(e.x + ',' + e.y)).map(e => `${spr(e)} (${e.x},${e.y})`).join('・')}）`);
+          if (lost.length > 2) blockBad.push(`${n === 8 ? 'その後の世界' : `第 ${n} 章のはじめ`}：${id}（${sid} から）で ${lost.length} マス行けない（${people.filter(e => b.has(e.x + ',' + e.y)).map(e => `${spr(e)} (${e.x},${e.y})`).join('・')}）`);
         }
       }
     }
@@ -432,15 +439,15 @@
 
     // ---- 同じ人が、同時に 2 か所にいない（物語の順にフラグを立てて、行けるマップどうしを比べる） ----
     // 行けるマップ：その章のマップ。入ったときにフラグが立つマップは、そのフラグのあとから
-    const SAME = { elderCl: 'elder', naphthaNoCrown: 'naphtha', ketoh: 'enolas', thief: 'enolas', ketohNoMono: 'enolas', achiral: 'akiral', achiralOpen: 'akiral', radika3: 'radika', bull0: 'bull', bull1: 'bull', bull2: 'bull' };
-    const MANY = new Set(['sign', 'chest', 'victim', 'meso', 'bht', 'guard', 'lamp', 'pumpAcid', 'pumpBase', 'pumpBicarb', 'ladder', 'ladderFoam', 'brineTap', 'pillarOn', 'pillarOff']);
+    const SAME = { elderCl: 'elder', naphthaNoCrown: 'naphtha', ketoh: 'enolas', thief: 'enolas', ketohNoMono: 'enolas', achiral: 'akiral', achiralOpen: 'akiral', radika3: 'radika', bull0: 'bull', bull1: 'bull', bull2: 'bull', magicWet: 'magic', third: 'second', silverBoat2: 'silverBoat' };
+    const MANY = new Set(['sign', 'chest', 'victim', 'meso', 'bht', 'guard', 'lamp', 'pumpAcid', 'pumpBase', 'pumpBicarb', 'ladder', 'ladderFoam', 'brineTap', 'pillarOn', 'pillarOff', 'sbLamp', 'stoneW', 'stoneC', 'stoneY', 'clman', 'crowdA', 'crowdB', 'rafter', 'butyl']);
     const OK2 = new Set([
       'granny:capital,port', 'granny:capital,cellar,port', 'prof:capital,lab', 'innkeeper:capital,port', // 別の人（フェノール婆さん・工房の弟子・王都の宿の主人）
       'grignard:port,shore',                                    // 船頭。乗らないと反対の岸は見えない
     ]);
     const twoBad = new Set(); let chNow = 1; const fNow = {};
     const chOf = id => Maps.MAPS[id].ch || 1, enterFlag = id => Maps.MAPS[id].onEnter && Maps.MAPS[id].onEnter.flag;
-    for (const k of [...goalOrder.flatMap(k => /^clear\d?$/.test(k) ? [k, 'ch' + (k === 'clear' ? 2 : +k.slice(5) + 1)] : k === 'c5_star' ? [k, 'c5_starGone'] : [k]), 'clear6']) {
+    for (const k of [...goalOrder.flatMap(k => /^clear\d?$/.test(k) ? [k, 'ch' + (k === 'clear' ? 2 : +k.slice(5) + 1)] : k === 'c5_star' ? [k, 'c5_starGone'] : [k]), 'clear7']) {
       fNow[k] = true; const mm = /^ch(\d)$/.exec(k); if (mm) chNow = Math.max(chNow, +mm[1]);
       const where = {};
       for (const [id, m] of Object.entries(Maps.MAPS)) {
@@ -472,6 +479,85 @@
       // 村に足した建物の下にいた古いセーブは、game.js の unstick で歩ける場所に出す（ここでは、足した場所が壁になっていることだけ確かめる）
       if (!Sprites.SOLID.has(Maps.MAPS.town.grid[11][15])) bad.push('薬草屋の入口が壁になっていない');
       check('第 5 章を終えたセーブから、第 6 章が始まる', !bad.length, bad.join('\n'));
+    }
+
+    // ---- 第 6 章を終えたセーブから、第 7 章が始まる ----
+    {
+      const bad = [], f6 = Object.fromEntries(Object.values(DevStart.flags).slice(0, 6).flat().map(k => [k, true]));
+      const oe = [].concat(Maps.MAPS.lab.onEnter || []).find(o => !f6[o.flag] && (!o.when || o.when(f6)));
+      if (!oe || oe.scene !== 'c7_start') bad.push(`第 6 章クリアのあと、研究所に入ったときの場面が ${oe && oe.scene}`);
+      if (!Story.SCENES.c7_start.some(st => st.do === 'chapter' && st.n === 7)) bad.push('c7_start で第 7 章が始まらない');
+      const g = Maps.goalOf(f6);
+      if (!g || !g.at.some(([m]) => m === 'lab')) bad.push(`第 6 章クリアのあとの目的が「${g && g.t}」（研究所へ）`);
+      const NEW7 = ['chloro', 'clman', 'second', 'third', 'antimon', 'magic', 'stoneW', 'stoneC', 'stoneY'];
+      for (const [id, m] of Object.entries(Maps.MAPS)) for (const e of m.events || []) {
+        const sp = typeof e.sprite === 'function' ? e.sprite(f6) : e.sprite;
+        if (NEW7.includes(sp) && (!e.when || e.when(f6)) && (m.ch || 1) < 7) bad.push(`${id}: 第 7 章の前から ${sp} がいる`);
+        if (e.warp && Maps.MAPS[e.warp.map].ch === 7 && (m.ch || 1) < 7 && (!e.when || e.when(f6))) bad.push(`${id}: 第 7 章の前から ${e.warp.map} へ行ける`);
+      }
+      // 〈脱離〉になりうる 5 人とも、3 つの場面に自分の台詞がある
+      for (const id of ['c7_second', 'c7_dusk', 'c7_futo']) for (const lv of ['iodo', 'azy', 'thio', 'oxy', 'buto']) if (!Story.SCENES[id].some(st => st.w === '〈脱離〉' && st.lv === lv)) bad.push(`${id}: 〈脱離〉が ${lv} のときの台詞がない`);
+      check('第 6 章を終えたセーブから、第 7 章が始まる', !bad.length, bad.join('\n'));
+    }
+
+    // ---- 第 7 章：いかだ。全部の状態を調べて、どこからでも渡れる形へ行け、カーボが水の上に取り残されない ----
+    {
+      const F = Maps.RAFT, bad = [], want = { ikada1: 3, ikada2: 6, ikada3: 10 }, sum = [];
+      const key = s => [...s.B].sort().join(';') + '/' + s.A + '/' + s.h;
+      const bonds = s => [...s.B].sort().join(';');
+      for (const [id, R] of Object.entries(Maps.RAFTS)) {
+        const s0 = R.start(), dist = new Map([[key(s0), 0]]), q = [s0], back = {}, goals = [];
+        while (q.length) {
+          const s = q.shift(), k = key(s);
+          if (F.bridged(R, s)) goals.push(s);
+          for (const n of F.planks(s)) for (let i = 0; i < 4; i++) {
+            const r = F.talk(R, s, n, i); if (!r.s) continue;
+            const k2 = key(r.s); (back[k2] = back[k2] || []).push(k);
+            if (!dist.has(k2)) { dist.set(k2, dist.get(k) + 1); q.push(r.s); }
+            // 動かしたあとも、カーボの立っている板は残り、岸までつながっている
+            const [x, y] = F.pos(R, n), seen = new Set([x + ',' + y]), w = [[x, y]]; let shore = false;
+            if (!F.tile(R, r.s, x, y).walk) { bad.push(`${id}: 動かすと、立っている板 ${n} が歩けなくなる`); continue; }
+            while (w.length && !shore) { const [a, b] = w.pop(); if (a === R.l + 1) shore = true; for (const [dx, dy] of F.D) { const kk = (a + dx) + ',' + (b + dy); if (!seen.has(kk) && F.tile(R, r.s, a + dx, b + dy).walk) { seen.add(kk); w.push([a + dx, b + dy]); } } }
+            if (!shore) bad.push(`${id}: 動かすと、岸へ戻れない`);
+          }
+        }
+        const ok = new Set(goals.map(key)), qq = [...ok]; while (qq.length) for (const p of back[qq.shift()] || []) if (!ok.has(p)) { ok.add(p); qq.push(p); }
+        const least = Math.min(...goals.map(s => dist.get(key(s))));
+        if (ok.size !== dist.size) bad.push(`${id}: 渡れなくなる形が ${dist.size - ok.size} 通りある`);
+        if (least !== want[id]) bad.push(`${id}: いちばん少ない手数が ${least}（期待 ${want[id]}）`);
+        if (goals.some(s => bonds(s) === bonds(s0))) bad.push(`${id}: はじめと同じ骨格のまま渡れる`);
+        if (F.bridged(R, s0)) bad.push(`${id}: はじめから渡れる`);
+        sum.push(`${least} 手／${dist.size} 通り`);
+      }
+      check(`第7章：3 つのいかだは、どの形からでも渡れる形へ動かせる（${sum.join('、')}）`, !bad.length, [...new Set(bad)].join('\n'));
+    }
+    // ---- 第 7 章：プロトンの灯。どの状態からでも、いちばん奥の扉を開けられる ----
+    {
+      const L = Maps.LAMP, m = Maps.MAPS[L.map], g = m.grid, ks = Object.keys(L.doors), bad = [], chest = m.events.find(e => e.chest);
+      const run = skip => {
+        const s0 = { x: 7, y: 11, l: 0, o: 0 }, key = s => ((s.x * 13 + s.y) * 5 + s.l) * 64 + s.o, dist = new Map([[key(s0), 0]]), q = [s0], back = new Map(), goal = []; let nearChest = false;
+        for (let h = 0; h < q.length; h++) {
+          const s = q[h], k = key(s);
+          if (Math.abs(s.x - chest.x) + Math.abs(s.y - chest.y) === 1) nearChest = true;
+          Maps.RAFT.D.forEach(([dx, dy], d) => {
+            const X = s.x + dx, Y = s.y + dy, dk = X + ',' + Y, i = ks.indexOf(dk), n = { ...s };
+            if (X === L.spring[0] && Y === L.spring[1]) n.l = 4;
+            else if ([L.guard, L.magic, [chest.x, chest.y]].some(([a, b]) => a === X && b === Y) || Y > 11) return;
+            else if (i >= 0 && !(s.o >> i & 1)) { const st = { l: s.l, open: {} }; if (dk === skip || L.tryDoor(st, dk, d) !== 'open') return; n.o |= 1 << i; }
+            else if (dk === '6,0' || !g[Y] || !g[Y][X] || Sprites.SOLID.has(g[Y][X])) return;
+            else { const st = { l: s.l, open: {} }; L.enter(m, st, X, Y); n.x = X; n.y = Y; n.l = st.l; }
+            const k2 = key(n); if (!back.has(k2)) back.set(k2, []); back.get(k2).push(k);
+            if (!dist.has(k2)) { dist.set(k2, dist.get(k) + 1); if (n.o >> ks.indexOf('6,0') & 1) goal.push(k2); else q.push(n); }
+          });
+        }
+        const ok = new Set(goal), w = [...ok]; while (w.length) for (const p of back.get(w.pop()) || []) if (!ok.has(p)) { ok.add(p); w.push(p); }
+        return { n: dist.size, dead: dist.size - ok.size, least: Math.min(...goal.map(k => dist.get(k))), goal: goal.length, nearChest };
+      };
+      const r = run();
+      if (!r.goal) bad.push('奥の扉を開けられない'); if (r.dead) bad.push(`開けられなくなる状態が ${r.dead} 通りある`); if (!r.nearChest) bad.push('宝箱に届かない');
+      for (const k of ks) if (k !== '6,0' && run(k).goal) bad.push(`扉 ${k} を開けなくても、奥の扉まで行ける`);
+      for (const [k, [, p]] of Object.entries(L.doors)) { const [x, y] = k.split(',').map(Number), [dx, dy] = Maps.RAFT.D[p]; if (Sprites.SOLID.has(g[y + dy][x + dx])) bad.push(`扉 ${k} の札の側が壁`); }
+      check(`第7章：プロトンの灯は、どの状態からでも奥の扉を開けられる（${r.n} 通り、いちばん少なくて ${r.least} 歩）`, !bad.length, bad.join('\n'));
     }
 
     // ---- 第 6 章：連鎖を止める 3 か所。考えれば止められて、でたらめでは止まらない ----

@@ -34,7 +34,8 @@ const Sprites = (() => {
   // ---- タイル --------------------------------------------------
   const GRASS = '#3f8f3f';
   const PATHLIKE = new Set([',', '=', 'D', 'E', 'o', 'Q']);
-  const WATERLIKE = new Set(['~', '=', 'p']);
+  const ICE = new Set(['凍', '雪', '壁', '出', '閉', '石']);
+  const WATERLIKE = new Set(['~', '=', 'p', '綱', '割']);
   function grassBase(ctx, x, y, s, tx, ty, base = GRASS) {
     dot(ctx, x, y, s, 0, 0, 16, 16, base);
     for (let i = 0; i < 5; i++) {
@@ -97,7 +98,7 @@ const Sprites = (() => {
       dot(c, x, y, s, 8 - o / 2, 11, 5, 1, '#7fb2ee');
       const land = d => !WATERLIKE.has(nb(...d));
       if (land([0, -1])) { dot(c, x, y, s, 0, 0, 16, 2, '#2a5fa6'); dot(c, x, y, s, 0, 2, 16, 1, '#cfe6ff'); }
-      if (land([0, 1])) { dot(c, x, y, s, 0, 13, 16, 1, '#cfe6ff'); dot(c, x, y, s, 0, 14, 16, 2, '#5a8a4a'); }
+      if (land([0, 1])) { dot(c, x, y, s, 0, 13, 16, 1, '#cfe6ff'); dot(c, x, y, s, 0, 14, 16, 2, ICE.has(nb(0, 1)) ? '#8fbcd6' : '#5a8a4a'); }
       if (land([-1, 0])) dot(c, x, y, s, 0, 0, 1, 16, '#cfe6ff');
       if (land([1, 0])) dot(c, x, y, s, 15, 0, 1, 16, '#cfe6ff');
     },
@@ -664,7 +665,61 @@ const Sprites = (() => {
       grassBase(c, x, y, s, tx, ty);
       for (let i = 0; i < 4; i++) circle(c, x, y, s, 3 + i * 3.4, 7 + (i % 2) * 3, 3.4, '#2d6b2f', '#1e4d22');
     },
+    // ---- 第 7 章：結ばない港 ----
+    '凍': (c, x, y, s, tx, ty) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#cfe4f0');
+      if (hash(tx, ty) < 0.55) { const a = 2 + hash(tx, ty, 3) * 8, b = 3 + hash(tx, ty, 4) * 9; dot(c, x, y, s, a, b, 4, 1, '#f2fafe'); dot(c, x, y, s, a + 1, b + 1, 2, 1, '#b4d2e4'); }
+    },
+    '雪': (c, x, y, s, tx, ty) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#f6fafd');
+      for (let i = 0; i < 5; i++) dot(c, x, y, s, hash(tx, ty, i) * 14, hash(tx, ty, i + 7) * 14, 2, 1, '#d5e2ee');
+    },
+    '壁': (c, x, y, s, tx, ty) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#6f9fbe');
+      const k = hash(tx, ty, 2) * 3;
+      poly(c, x, y, s, [[0, 5 + k], [5, 1], [9 + k, 5], [13, 2], [16, 6], [16, 16], [0, 16]], '#8fbcd6');
+      poly(c, x, y, s, [[5, 1], [9 + k, 5], [6, 16], [1, 16]], '#b6d8e9');
+      dot(c, x, y, s, 0, 14, 16, 2, '#4f7f9f');
+    },
+    '割': (c, x, y, s, tx, ty) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#0e2440');
+      poly(c, x, y, s, [[2, 3], [7, 2], [6, 6], [3, 7]], '#a9c6da'); poly(c, x, y, s, [[9, 9], [14, 8], [13, 13], [8, 13]], '#a9c6da');
+      dot(c, x, y, s, 3 + hash(tx, ty) * 6, 8, 4, 1, '#38608f');
+    },
+    '綱': (c, x, y, s, tx, ty, nb) => {
+      TILE['~'](c, x, y, s, tx, ty, nb);
+      for (let i = 0; i < 8; i++) dot(c, x, y, s, 7 + (i % 2), i * 2, 2, 2, i % 2 ? '#c9a05a' : '#a8803f');
+    },
+    '白': (c, x, y, s, tx, ty, nb) => {
+      if (nb && (nb(0, 1) === '白' || nb(0, 1) === '戸')) {                             // 屋根（雪がのっている）
+        const L = nb(-1, 0) !== '白', R = nb(1, 0) !== '白';
+        dot(c, x, y, s, 0, 0, 16, 16, '#7f97ab'); dot(c, x, y, s, L ? 1 : 0, 0, 16 - (L ? 1 : 0) - (R ? 1 : 0), 9, '#fbfdff');
+        dot(c, x, y, s, 2 + (tx % 3) * 2, 9, 5, 2, '#fbfdff'); dot(c, x, y, s, 0, 14, 16, 2, '#5f778b');
+        return;
+      }
+      dot(c, x, y, s, 0, 0, 16, 16, '#e9eef2'); dot(c, x, y, s, 0, 0, 16, 3, '#fbfdff'); dot(c, x, y, s, 0, 13, 16, 3, '#b9c6d2'); dot(c, x, y, s, 0, 7, 16, 0.6, '#d3dce4');
+    },
+    '戸': (c, x, y, s) => { TILE['白'](c, x, y, s); dot(c, x, y, s, 4, 4, 8, 12, '#7f97ab'); dot(c, x, y, s, 5, 5, 6, 11, '#a9bfd0'); dot(c, x, y, s, 9.5, 10, 1, 1.5, '#4f6679'); },
+    '石': (c, x, y, s, tx, ty) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#5f6b7c'); dot(c, x, y, s, 0, 0, 16, 1, '#8391a4'); dot(c, x, y, s, 0, 8, 16, 1, '#465163');
+      dot(c, x, y, s, 5 + (tx % 2) * 4, 1, 1, 7, '#465163'); dot(c, x, y, s, 9 - (ty % 2) * 4, 9, 1, 7, '#465163');
+    },
+    '床': (c, x, y, s, tx, ty) => { dot(c, x, y, s, 0, 0, 16, 16, '#4b3a3e'); for (let i = 0; i < 4; i++) dot(c, x, y, s, 0, i * 4, 16, 0.6, '#38292e'); dot(c, x, y, s, hash(tx, ty) * 14, Math.floor(hash(tx, ty, 1) * 4) * 4, 0.7, 4, '#38292e'); },
+    '台': (c, x, y, s, tx, ty, nb) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#a8713f'); for (let i = 0; i < 4; i++) dot(c, x, y, s, i * 4, 0, 0.6, 16, '#8a5a30');
+      if (nb(0, 1) !== '台') { dot(c, x, y, s, 0, 11, 16, 5, '#6a4322'); dot(c, x, y, s, 0, 10, 16, 1, '#f2cc60'); }
+    },
+    '席': (c, x, y, s) => { TILE['床'](c, x, y, s, 3, 3); dot(c, x, y, s, 3, 3, 10, 8, '#8a2436'); dot(c, x, y, s, 3, 10, 10, 4, '#a93347'); dot(c, x, y, s, 2, 8, 1.5, 6, '#5d1a24'); dot(c, x, y, s, 12.5, 8, 1.5, 6, '#5d1a24'); },
+    '幕': (c, x, y, s) => { dot(c, x, y, s, 0, 0, 16, 16, '#7a1b2c'); for (let i = 0; i < 4; i++) { dot(c, x, y, s, i * 4, 0, 1.4, 16, '#58101e'); dot(c, x, y, s, i * 4 + 2.4, 0, 0.8, 16, '#a5324a'); } dot(c, x, y, s, 0, 14.5, 16, 1.5, '#d4af37'); },
+    '扉': (c, x, y, s) => { TILE['幕'](c, x, y, s); dot(c, x, y, s, 3, 2, 10, 14, '#3a2a22'); dot(c, x, y, s, 4, 3, 8, 13, '#6a4a34'); dot(c, x, y, s, 10, 9, 1, 2, '#d4af37'); },
+    '閉': (c, x, y, s) => { dot(c, x, y, s, 0, 0, 16, 16, '#7d3040'); dot(c, x, y, s, 7.5, 0, 1, 16, '#4a1522'); dot(c, x, y, s, 0, 0, 16, 2, '#d4af37'); for (const [a, b] of [[1, 3], [5, 5], [9, 3], [13, 6]]) poly(c, x, y, s, [[a, 2], [a + 2.4, 2], [a + 1.2, b + 5]], '#cfeaf7'); dot(c, x, y, s, 0, 13, 16, 3, 'rgba(210,236,248,.8)'); },
+    '出': (c, x, y, s) => { dot(c, x, y, s, 0, 0, 16, 16, '#5d6a78'); dot(c, x, y, s, 2, 0, 12, 16, '#8fa3b4'); dot(c, x, y, s, 2, 0, 12, 2, '#3b4654'); },
+    // 水路（溶媒ごとに色がちがう。名前は game.js が書く）
+    '水': (c, x, y, s) => canal(c, x, y, s, '#2563a8', '#7fb2ee'),
+    '醚': (c, x, y, s) => canal(c, x, y, s, '#857427', '#d9c86a'),
+    '酢': (c, x, y, s) => canal(c, x, y, s, '#2c7a4c', '#7fd09c'),
   };
+  function canal(c, x, y, s, a, b) { dot(c, x, y, s, 0, 0, 16, 16, a); dot(c, x, y, s, 2, 2, 5, 1, b); dot(c, x, y, s, 9, 13, 5, 1, b); }
   // 鏡の広間の格子（閉じている）
   function mirrorGate(c, x, y, s, tx, ty) {
     TILE['C'](c, x, y, s, tx, ty, () => 'C');
@@ -701,7 +756,8 @@ const Sprites = (() => {
     'Z', 'I', 'J', 'V', 'N', 'U', 'P', 'A', 't', 'y', 'e', 'a',
     'x', 'H', '`', 'C', '1', '"', '7', '+', 'v', 'j', '!', '[', ']', '}', ':', '^', '@', '?',
     '(', '0', '4', '5', '6', '/', "'",
-    '灯', '氷', '門', '柵', '風', '樽', '藪', '岩']);
+    '灯', '氷', '門', '柵', '風', '樽', '藪', '岩',
+    '壁', '割', '綱', '白', '戸', '席', '幕', '扉', '閉']);
 
   // nb(dx, dy) はとなりのタイルの文字を返す（マップの外は木とみなす）
   function drawTile(ctx, ch, x, y, s, tx, ty, nb = () => '.') { (TILE[ch] || TILE['.'])(ctx, x, y, s, tx, ty, nb); }
@@ -728,6 +784,25 @@ const Sprites = (() => {
     if (o.helmet) dot(c, x, y, s, 4, 0, 8, 3, '#8a8f99');
   }
 
+  // 正多角形（ベンゼン環・七角形など）
+  function ring(c, x, y, s, gx, gy, r, n, fill, stroke, rot = 0) {
+    poly(c, x, y, s, [...Array(n)].map((_, i) => { const a = -Math.PI / 2 + rot + i * 2 * Math.PI / n; return [gx + r * Math.cos(a), gy + r * Math.sin(a)]; }), fill, stroke);
+  }
+  // 銀のふちの石（日の当たる側が黒ずむ）
+  function halideStone(c, x, y, s, col, dark) {
+    poly(c, x, y, s, [[2, 13], [3, 8], [7, 5], [12, 6.5], [14, 11], [12.5, 14.5], [4, 14.5]], col, '#c3ccd6');
+    poly(c, x, y, s, [[9, 6], [12, 6.5], [14, 11], [12.5, 14.5], [10.5, 14.5]], dark);
+    dot(c, x, y, s, 4.5, 8.5, 3, 1, 'rgba(255,255,255,.8)');
+  }
+  // 銀の舟。船べりは、手をほどくたびに削れている
+  function boat7(c, x, y, s, k) {
+    const u = s * k / 16, X = x - (s * k - s) / 2, Y = y - (s * k - s) * 0.8;
+    c.beginPath(); c.moveTo(X + u, Y + 8 * u); c.lineTo(X + 4 * u, Y + 9.4 * u); c.lineTo(X + 5 * u, Y + 8.6 * u); c.lineTo(X + 8 * u, Y + 9.8 * u); c.lineTo(X + 11 * u, Y + 8.8 * u); c.lineTo(X + 15 * u, Y + 7.4 * u);
+    c.quadraticCurveTo(X + 13 * u, Y + 14.5 * u, X + 8 * u, Y + 14.5 * u); c.quadraticCurveTo(X + 3 * u, Y + 14.5 * u, X + u, Y + 8 * u); c.closePath();
+    c.fillStyle = '#c9d3de'; c.fill(); c.strokeStyle = '#f4f8fc'; c.lineWidth = Math.max(1, u * 0.7); c.stroke();
+    c.fillStyle = '#8b99aa'; c.fillRect(X + 4 * u, Y + 12 * u, 8 * u, u);
+  }
+
   // 分子っぽい丸いキャラ
   function blob(c, x, y, s, fill, eyes = true, ry = 5.5) {
     const u = s / 16;
@@ -737,6 +812,77 @@ const Sprites = (() => {
   }
 
   const CHAR = {
+    // ---- 第 7 章：結ばない港 ----
+    // アンチモン：白い長衣。まわりを 6 つのフッ素が囲む（8 面体）。手はぜんぶ埋まっている
+    antimon(c, x, y, s) {
+      const u = s / 16;
+      for (const [a, b] of [[8, 0.9], [1.6, 5], [14.4, 5], [1.6, 11.5], [14.4, 11.5]]) {
+        c.strokeStyle = 'rgba(150,200,215,.7)'; c.lineWidth = Math.max(1, u * 0.7); c.beginPath(); c.moveTo(x + 8 * u, y + 8 * u); c.lineTo(x + a * u, y + b * u); c.stroke();
+        circle(c, x, y, s, a, b, 1.3, '#bdeedd', '#5aa793');
+      }
+      person(c, x, y, s, { cloth: '#eef3f6', dress: true, hair: '#b9c4d2', long: true, skin: '#e7dccf' });
+      dot(c, x, y, s, 7.3, 9, 1.4, 5, '#a8bccb');
+    },
+    // マジック：シルクハットと、黄色い裏地のマント
+    magic(c, x, y, s) {
+      poly(c, x, y, s, [[8, 7], [15, 15], [1, 15]], '#2b2140'); poly(c, x, y, s, [[8, 8], [12, 15], [4, 15]], '#e0b53a');
+      person(c, x, y, s, { cloth: '#1d1a2c', hair: '#1d1a2c' });
+      dot(c, x, y, s, 7.5, 8, 1, 2, '#d8344a');
+      dot(c, x, y, s, 3.5, 1.4, 9, 1.2, '#15121f'); dot(c, x, y, s, 5, -2.4, 6, 4, '#15121f'); dot(c, x, y, s, 5, 0.4, 6, 1, '#d8344a');
+      dot(c, x, y, s, 6, 6, 1.6, 0.6, '#1d1a2c'); dot(c, x, y, s, 8.4, 6, 1.6, 0.6, '#1d1a2c');
+    },
+    // 水の中のマジック（帽子なし）
+    magicWet(c, x, y, s) {
+      person(c, x, y, s, { cloth: '#2f3a5a', hair: '#1d1a2c' });
+      dot(c, x, y, s, 0, 10, 16, 6, '#2f6fbf'); dot(c, x, y, s, 1, 10, 5, 0.8, '#cfe6ff'); dot(c, x, y, s, 9, 12, 5, 0.8, '#7fb2ee');
+      dot(c, x, y, s, 2, 8.6, 2, 2, '#f1c27d'); dot(c, x, y, s, 12, 8.6, 2, 2, '#f1c27d');
+    },
+    chloro(c, x, y, s) { person(c, x, y, s, { cloth: '#8bc34a', hair: '#4f7a1f' }); dot(c, x, y, s, 11.6, 9, 3, 1.6, '#f1c27d'); dot(c, x, y, s, 4, 8, 8, 1, '#5f8f2c'); },
+    clman(c, x, y, s) { person(c, x, y, s, { cloth: '#b9dc8b', hair: '#6b7f45' }); },
+    // セカンド：青いマフラー / サード：顔も背たけも似ているが、髪の色と目の感じが違う。マフラーはちぎれている
+    second(c, x, y, s) { person(c, x, y, s, { cloth: '#5b6b86', hair: '#6b4a2f' }); dot(c, x, y, s, 4, 7, 8, 2, '#2f7fe0'); dot(c, x, y, s, 10, 8, 2, 5, '#2f7fe0'); dot(c, x, y, s, 10, 12.4, 2, 0.8, '#9cc8ff'); },
+    third(c, x, y, s) { person(c, x, y, s, { cloth: '#5b6b86', hair: '#c9a37a', long: true }); dot(c, x, y, s, 4, 7, 6, 2, '#2f7fe0'); dot(c, x, y, s, 6, 5, 1, 0.8, '#222'); dot(c, x, y, s, 9, 5, 1, 0.8, '#222'); },
+    // 住人たち：それぞれの支えを背負っている
+    kumil(c, x, y, s) { ring(c, x, y, s, 8, 5.2, 6, 6, 'rgba(120,150,220,.35)', '#7f9ad8'); person(c, x, y, s, { cloth: '#9a6fc0', hair: '#4a3560', long: true }); },
+    trityl(c, x, y, s) {
+      for (const [a, b, r] of [[8, 2.4, 0.5], [2.6, 10.5, 0], [13.4, 10.5, 0]]) ring(c, x, y, s, a, b, 3.1, 6, 'rgba(255,190,90,.75)', '#b0741c', r);
+      person(c, x, y, s, { cloth: '#e07a3a', hair: '#7a3a14' });
+    },
+    tropy(c, x, y, s) { ring(c, x, y, s, 8, 7.2, 7.4, 7, 'rgba(110,200,170,.35)', '#3f9f82'); person(c, x, y, s, { cloth: '#3f7f6d', hair: '#e4e4e4', skin: '#e3b98a' }); dot(c, x, y, s, 6, 6.4, 4, 2, '#e4e4e4'); dot(c, x, y, s, 13, 6, 1, 10, '#7a5a34'); },
+    adaman(c, x, y, s) {
+      person(c, x, y, s, { cloth: '#59677c', hair: '#23293a' });
+      const u = s / 16, L = [[3, 4], [8, 1], [13, 4], [13, 11], [8, 14.4], [3, 11]];
+      c.strokeStyle = 'rgba(190,220,245,.95)'; c.lineWidth = Math.max(1, u * 0.8); c.beginPath();
+      L.forEach(([a, b], i) => i ? c.lineTo(x + a * u, y + b * u) : c.moveTo(x + a * u, y + b * u)); c.closePath();
+      for (const i of [0, 2, 4]) { c.moveTo(x + L[i][0] * u, y + L[i][1] * u); c.lineTo(x + 8 * u, y + 8.4 * u); } c.stroke();
+    },
+    // ブチルの四つ子：箱に入る前は、まっすぐ・途中から・枝わかれ・いちばん枝の多い形（帽子の形が違う）。出てくると、みんな同じ
+    butN(c, x, y, s) { person(c, x, y, s, { cloth: '#d88', hair: '#6b4a2f' }); dot(c, x, y, s, 4, 0, 8, 1.6, '#c0392b'); },
+    butS(c, x, y, s) { person(c, x, y, s, { cloth: '#8bd', hair: '#6b4a2f' }); poly(c, x, y, s, [[4, 2], [12, 2], [6, -2]], '#2f7fe0'); },
+    butI(c, x, y, s) { person(c, x, y, s, { cloth: '#8c8', hair: '#6b4a2f' }); poly(c, x, y, s, [[4, 2], [12, 2], [12, -1.5], [8, 0.8], [4, -1.5]], '#2f9f5a'); },
+    butT(c, x, y, s) { person(c, x, y, s, { cloth: '#dc8', hair: '#6b4a2f' }); circle(c, x, y, s, 8, 0.6, 2.4, '#e0b53a'); },
+    butyl(c, x, y, s) { person(c, x, y, s, { cloth: '#c9c9d4', hair: '#6b4a2f' }); },
+    butyl4(c, x, y, s) { for (const [a, b] of [[0, 0], [0.5, 0], [0.02, 0.44], [0.52, 0.44]]) { c.save(); c.translate(x + s * a, y + s * b); person(c, 0, 0, s * 0.52, { cloth: '#c9c9d4', hair: '#6b4a2f' }); c.restore(); } },
+    hkid(c, x, y, s) { circle(c, x, y, s, 8, 8.5, 5.4, '#f7fbff', '#8ea3b5'); dot(c, x, y, s, 6, 7.4, 1, 2, '#234'); dot(c, x, y, s, 9, 7.4, 1, 2, '#234'); dot(c, x, y, s, 7.2, 10.6, 1.7, 0.7, '#e07a7a'); },
+    metman(c, x, y, s) { person(c, x, y, s, { cloth: '#7a5ac0', hair: '#3a2a5a' }); dot(c, x, y, s, 1, 14.5, 14, 1.5, '#c79655'); },
+    rafter(c, x, y, s) { person(c, x, y, s, { cloth: '#7a5ac0', hair: '#c79655' }); circle(c, x, y, s, 2.4, 6, 1.8, '#f7fbff', '#8ea3b5'); circle(c, x, y, s, 13.6, 6, 1.8, '#f7fbff', '#8ea3b5'); },
+    amine(c, x, y, s) { person(c, x, y, s, { cloth: '#2f4fc4', hair: '#1a2c6a', helmet: true }); circle(c, x, y, s, 5, -0.6, 1.1, '#cfe0ff'); circle(c, x, y, s, 11, -0.6, 1.1, '#cfe0ff'); },
+    crowdA(c, x, y, s) { person(c, x, y, s, { cloth: '#6a7fa5', hair: '#33415c', long: true }); },
+    crowdB(c, x, y, s) { person(c, x, y, s, { cloth: '#8f6a92', hair: '#4a2f4c' }); },
+    // アンチモンの一族の灯（対になる陰イオン）
+    sbLamp(c, x, y, s) { circle(c, x, y, s, 8, 9, 5.6, 'rgba(190,240,225,.28)'); circle(c, x, y, s, 8, 9, 2.6, '#e6fff6', '#7fcab4'); for (let i = 0; i < 6; i++) circle(c, x, y, s, 8 + 4.4 * Math.cos(i * Math.PI / 3), 9 + 4.4 * Math.sin(i * Math.PI / 3), 0.8, '#bdeedd'); },
+    stoneW: (c, x, y, s) => halideStone(c, x, y, s, '#f4f4f2', '#77717d'),
+    stoneC: (c, x, y, s) => halideStone(c, x, y, s, '#f0e2b4', '#b9a877'),
+    stoneY: (c, x, y, s) => halideStone(c, x, y, s, '#ead24a', '#a98f22'),
+    silverBoat(c, x, y, s) { boat7(c, x, y, s, 1.7); },
+    silverBoat2(c, x, y, s) { boat7(c, x, y, s, 1.15); },
+    // 敵
+    c7Proton(c, x, y, s) { circle(c, x, y, s, 8, 9, 6.4, 'rgba(150,215,255,.28)'); circle(c, x, y, s, 8, 9, 4.2, '#a9e4ff', '#2f8fc4'); dot(c, x, y, s, 7.4, 1.2, 1.2, 3.4, '#fff'); dot(c, x, y, s, 6.3, 2.3, 3.4, 1.2, '#fff'); dot(c, x, y, s, 6, 8, 1, 2, '#123'); dot(c, x, y, s, 9, 8, 1, 2, '#123'); },
+    c7HF(c, x, y, s) { blob(c, x, y, s, '#a8e08a'); circle(c, x, y, s, 13, 4.6, 2.2, '#f7fbff', '#8ea3b5'); dot(c, x, y, s, 6, 12, 4, 0.8, '#2f5a20'); },
+    c7BF3(c, x, y, s) {
+      for (const a of [-90, 30, 150]) { const r = a * Math.PI / 180; circle(c, x, y, s, 8 + 5 * Math.cos(r), 9 + 5 * Math.sin(r), 2.2, '#a8e08a', '#4f8a35'); }
+      circle(c, x, y, s, 8, 9, 3.6, '#f2b7a0', '#a5563a'); dot(c, x, y, s, 6.4, 8, 1, 1.8, '#111'); dot(c, x, y, s, 8.8, 8, 1, 1.8, '#111');
+    },
     hero(c, x, y, s, o = {}) {
       const cols = o.colors || ['#888', '#888', '#888', '#888'];
       const u = s / 16;
