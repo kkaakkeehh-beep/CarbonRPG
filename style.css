@@ -319,6 +319,21 @@ body.in-game .about { display: none; }
 .log-win { position: fixed; inset: 8px; z-index: 50; background: #000; max-width: 704px; max-height: none; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box; }
 .log { flex: 1; min-height: 0; overflow-y: auto; font-size: 14px; line-height: 1.6; padding-right: 4px; }
 .log p { margin: 0 0 8px; }
+.log.raft-help { max-height: none; }
+.raft-help h4 { margin: 14px 0 4px; color: var(--accent); font-size: 15px; }
+.raft-help p { margin: 0 0 6px; }
+.raft-help ul { margin: 0 0 6px; padding-left: 20px; }
+.raft-blue { color: #6cc0ff; }
+.raft-fig { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 12px; }
+.raft-fig canvas { display: block; min-width: 0; max-width: 100%; height: auto; border-radius: 6px; }
+.raft-fig > canvas { flex: 0 1 auto; width: calc(50% - 18px); max-width: 288px; }
+@media (max-width: 560px) {
+  .raft-move { flex-direction: column; gap: 2px; }
+  .raft-move > canvas { width: 100%; }
+  .raft-move > b { transform: rotate(90deg); }
+}
+.raft-fig figure { margin: 0; text-align: center; min-width: 0; }
+.raft-fig figcaption { font-size: 13px; margin-top: 2px; }
 .log-who { color: var(--accent); font-size: 13px; }
 .log-narr { color: #d6d9e6; }
 .log-choice { color: #8fd3ff; }

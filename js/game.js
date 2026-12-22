@@ -473,7 +473,7 @@
     : chainOn() ? chainHud()
     : S.map === 'slope' && S.flags.c6_peruo1 && !S.flags.c6_boxes ? T('　氷室 {0}/{1}', box().filter(b => b.done).length, box().filter(b => b.k === 'B').length)
     : S.map === 'ura' && !S.flags.c7_zdoor ? `　${tr(LAMP.lights[lamp().l])}`
-    : raftOn() ? (RAFT.stable(raft().s) ? T('　揺れは止まっている') : T('　揺れている'))
+    : raftOn() ? raftState()
     : night6() ? T('（夜）') : '');
   // いまの目的（どこへ行けばよいかを HUD に出す）
   const goalText = () => { const g = Maps.goalOf(S.flags, S.map); return g ? tr(g.t) : ''; };
@@ -483,7 +483,7 @@
       <div class="hud">
         <span><b class="mapname">${mapTitle()}</b></span>
         <span class="hp-box">${hudStatus()}</span>
-        <span class="hud-btns"><span class="money">${T('研究費 {0}', yen(S.money))}</span>${muteBtn()}<button class="btn small-btn" data-act="log">${T('ログ')}</button><button class="btn small-btn" data-act="menu">${T('メニュー')}</button></span>
+        <span class="hud-btns"><span class="money">${T('研究費 {0}', yen(S.money))}</span>${muteBtn()}<button class="btn small-btn glow raft-btn" data-act="raftHelp"${raftOn() ? '' : ' hidden'}>${T('渡り方')}</button><button class="btn small-btn" data-act="log">${T('ログ')}</button><button class="btn small-btn" data-act="menu">${T('メニュー')}</button></span>
         <span class="goal"${gt ? '' : ' hidden'}><b>${T('目的')}</b><span class="goal-t">${esc(gt)}</span></span>
       </div>
       <div class="stage">
@@ -509,6 +509,7 @@
     if (!ov) return;
     stopTyping();
     if (UI.log) { ov.innerHTML = vLog(); const el = document.getElementById('log'); if (el) el.scrollTop = el.scrollHeight; return; }
+    if (UI.help) { ov.innerHTML = vRaftHelp(); drawRaftHelp(); return; }
     if (UI.menu) { ov.innerHTML = vMenu(); return; }
     if (UI.shop) { ov.innerHTML = vShop(); return; }
     if (UI.choice) {
@@ -667,7 +668,7 @@
       <h3>${T('どうぐ')}</h3><ul class="mlist">${items}</ul>
       <div class="center">
         ${slopeOn() ? `<button class="btn" data-act="slopeRestart">${T('木箱を坂の上に戻す（入口から）')}</button>` : ''}
-        ${raftOn() ? `<button class="btn" data-act="raftRestart">${T('いかだを、はじめの形に戻す（手前の岸から）')}</button>` : ''}
+        ${raftOn() ? `<button class="btn" data-act="raftHelp">${T('いかだの渡り方を見る')}</button><button class="btn" data-act="raftRestart">${T('いかだを、はじめの形に戻す（手前の岸から）')}</button>` : ''}
         ${S.map === 'ura' && !S.flags.c7_zdoor ? `<button class="btn" data-act="lampRestart">${T('はじめからやり直す（扉も閉じる）')}</button>` : ''}
         <button class="btn" data-act="openSwap">${T('仲間を付け替える（{0} 人）', S.owned.length)}</button>
         <button class="btn" data-act="openNote">${T('復習ノート（{0}）', nb)}</button>
@@ -765,7 +766,7 @@
     if (UI.scene) { UI.scene.i++; runCommands(); }
   }
   function message(lines, done) { UI.msg = Array.isArray(lines) ? [...lines] : [lines]; UI.msgDone = done || null; UI.held = null; renderOverlay(); }
-  const busy = () => !!(UI.scene || UI.msg || UI.menu || UI.shop || UI.choice || UI.log);
+  const busy = () => !!(UI.scene || UI.msg || UI.menu || UI.shop || UI.choice || UI.log || UI.help);
   const SHOP_DEFAULT = { name: '購買部', line: '「いらっしゃい！ 研究費はちゃんと残しておくんだよ」' };
   function openShop(info) {
     UI.shopInfo = typeof info === 'object' ? info : SHOP_DEFAULT;
@@ -791,6 +792,8 @@
     if (m) m.textContent = T('研究費 {0}', yen(S.money));
     const nm = document.querySelector('.hud .mapname');
     if (nm) nm.textContent = mapTitle();
+    const rb = document.querySelector('.hud .raft-btn');
+    if (rb) rb.hidden = !raftOn();
     const gl = document.querySelector('.hud .goal');
     if (gl) { const gt = goalText(); gl.hidden = !gt; gl.querySelector('.goal-t').textContent = gt; }
   }
@@ -1235,14 +1238,21 @@
       return message([to.kind === 'H' ? `水素の子「${YES[(r.rec.n - 1) % YES.length]}」` : r.rec.n % 2 ? 'メチルの板「よっこらしょ。動きますよ」' : 'メチルの板「はいはい。足もと、お気をつけて」',
         ...(ok ? ['（橋がかかって、揺れが止まった。渡れる！）'] : [])]);
     }
-    if (R.night) return message(to.no === 'empty' ? '（青い空席だ。ゆっくり、明るくなったり暗くなったりしている）' : to.no === 'path' ? '（となりの板へ、つながっている）' : '（返事がない）');
+    if (R.night) return message({
+      empty: '（青い空席だ。ゆっくり、明るくなったり暗くなったりしている）', path: '（となりの板へ、つながっている）',
+      self: '（返事がない。この板には、もう空席がある。動かせるのは、この板とつながった板の人だ）',
+      far: '（返事がない。ここは、空席のある板とつながっていない）',
+      end: '（返事がない。ここは端の板だ。端の板には、空席をつくれない）',
+      thin: '（返事がない。この人が抜けると、足もとの板が端になる。端の板には、空席をつくれない）',
+      narrow: '（返事がない。空席の先に、板の入る場所がない）',
+    }[to.no]);
     message({
       empty: '（青く光る空席だ。となりの板の子が、ここへ移れる）', path: '（となりの板へ、つながっている）',
       self: '水素の子「ぼくのとなりが、その空席だよ。同じ板の中では、動いても意味がないんだ」',
-      far: to.kind === 'M' ? 'メチルの板「空席のとなりの板についていないと、動けませんよ」' : '水素の子「空席は、となりの板じゃないよ」',
+      far: to.kind === 'M' ? 'メチルの板「空席のとなりの板についていないと、動けませんよ」' : '水素の子「ぼくは、いまは動けないよ。空席のある板と、つながってる板の子に、声をかけて」',
       end: '（端の板は、岸の綱につながっている。席は空けられない）',
       thin: 'メチルの板「わたしが抜けると、この板が端っこになっちゃう。端の板は、空席を持てないんです」',
-      narrow: 'メチルの板「空席の向こうが、せまくて入れません」',
+      narrow: 'メチルの板「空席の先に、わたしの入る場所がありません。別の席を空けてくださいな」',
     }[to.no]);
   }
   // 夜のいかだの、最初の 1 手。何度やめてもよい。動かしたことは記録して、もう聞かない
@@ -1277,13 +1287,30 @@
   const sway = () => raftOn() && !reduceMotion && !RAFT.stable(raft().s) ? Math.sin(performance.now() / 385) * 2.4 : 0;
   const onRaft = x => raftOn() && x > RAFTS[S.map].l && x < RAFT.right(RAFTS[S.map]);
   function drawRaft(camX, camY) {
-    const { R, s } = raft(), t = performance.now() / 1000, N = R.night, st = RAFT.stable(s), ga = RAFT.bridged(R, s), l = R.l, r = RAFT.right(R);
+    const { R, s } = raft();
+    paintGoal(ctx, R, s, camX, camY, performance.now() / 1000);
+    ctx.save(); ctx.translate(0, sway());
+    paintRaft(ctx, R, s, camX, camY, performance.now() / 1000);
+    ctx.restore();
+  }
+  // 橋をかける場所のしるし（白い点線）。板が届いたら、向こう岸までの渡し板のところだけに出す
+  function paintGoal(ctx, R, s, camX, camY, t) {
+    if (!R.g || RAFT.bridged(R, s)) return;
+    const [gx, gy] = RAFT.pos(R, R.g), x = (gx - camX) * TILE + 16, y = (gy - camY) * TILE + 16;
+    ctx.save();
+    ctx.globalAlpha = (R.night ? 0.55 : 0.8) + 0.2 * Math.sin(t * 3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    if (!RAFT.planks(s).has(R.g)) ctx.strokeRect(x - 15, y - 15, 30, 30);
+    ctx.strokeRect(x + 19, y - 8, (RAFT.right(R) - gx) * TILE - 38, 16);
+    ctx.restore();
+  }
+  // いかだの絵。マップと、渡り方の図の両方で使う
+  function paintRaft(ctx, R, s, camX, camY, t) {
+    const N = R.night, st = RAFT.stable(s), ga = RAFT.bridged(R, s), l = R.l, r = RAFT.right(R);
     const px = c => (RAFT.pos(R, c)[0] - camX) * TILE + 16, py = c => (RAFT.pos(R, c)[1] - camY) * TILE + 16, X = x => (x - camX) * TILE;
     const box = (x, y, w, h, col, rad = 0) => { ctx.fillStyle = col; ctx.beginPath(); if (rad && ctx.roundRect) ctx.roundRect(x, y, w, h, rad); else ctx.rect(x, y, w, h); ctx.fill(); };
     const ball = (x, y, rr, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); };
     const gold = () => { ctx.strokeStyle = '#ffc83d'; ctx.lineWidth = 2.5; ctx.stroke(); };
     const wood = N ? '#3b3326' : '#a9773f', edge = N ? '#2a241a' : '#7d5427';
-    ctx.save(); ctx.translate(0, sway());
     box(X(l + 1), py(R.an) - 9, TILE + 6, 18, wood, 2);                               // 岸の綱につないだ渡し板
     if (ga) box(X(r - 1) - 6, py(R.g) - 9, TILE + 6, 18, N ? '#6a7f94' : '#e0b060', 2);   // 橋
     for (const e of s.B) {
@@ -1316,7 +1343,71 @@
         else { Sprites.drawChar(ctx, 'metman', x0 - 13, y0 - 14, 26); if (RAFT.talk(R, s, n, i).s) { ctx.beginPath(); ctx.rect(x0 - 14, y0 - 14, 28, 28); gold(); } }
       }
     }
-    ctx.restore();
+  }
+  // いまのいかだに足りないもの（マップ名のうしろに出す）
+  function raftState() {
+    const { R, s } = raft();
+    if (RAFT.bridged(R, s)) return T('　橋がかかった。渡れる');
+    return RAFT.planks(s).has(R.g) ? T('　板は届いた・まだ揺れている') : RAFT.stable(s) ? T('　板が届いていない・揺れは止まった') : T('　板が届いていない・揺れている');
+  }
+  // ---- いかだの渡り方。図は、ほんもののいかだと同じ決まり（RAFT）と同じ絵で描く ----
+  // hero: カーボの立つ板、to: 話しかける向き、g: 点線の場所
+  const RAFT_FIG = {
+    h: { B: [['0,1', '1,1', '2,1', '3,1']], A: '1,1', h: 0, hero: '2,1', to: 0, W: 288, H: 96 },
+    m: { B: [['0,1', '1,1', '2,1'], ['1,1', '1,2'], ['2,1', '2,2']], A: '2,1', h: 1, hero: '1,1', to: 2, W: 288, H: 152 },
+    s2: { B: [['0,1', '1,1', '2,1']], A: '1,1', h: 0, W: 208, H: 152, num: true },
+    s3: { B: [['0,1', '1,1', '2,1'], ['1,1', '1,2']], A: '1,1', h: 0, W: 208, H: 152, num: true },
+  };
+  function vRaftHelp() {
+    const N = raft().R.night, fig = (k, after) => `<canvas data-fig="${k}"${after ? ' data-after="1"' : ''} width="${RAFT_FIG[k].W}" height="${RAFT_FIG[k].H}" aria-hidden="true"></canvas>`;
+    const move = k => `<div class="raft-fig raft-move">${fig(k)}<b>→</b>${fig(k, true)}</div>`;
+    return `<div class="menu win log-win">
+      <h3>${T('いかだの渡り方')}</h3>
+      <div class="log raft-help" id="log">
+        ${N ? `<p class="accent">${T('夜も、決まりは昼と同じ。ただし、暗くて返事もないので、動ける相手に金色のふちはつかない。')}</p>` : ''}
+        <h4>${T('1. めあて')}</h4>
+        <p>${T('次の 2 つがそろうと、橋がかかって、向こう岸へ渡れる。')}</p>
+        <ul><li>${T('右の <b>白い点線</b> のところまで、板が届いている')}</li><li>${T('いかだの <b>揺れ</b> が止まっている')}</li></ul>
+        <h4>${T('2. 動かし方')}</h4>
+        <p>${T('<b class="raft-blue">青い空席</b> のある板と、つながっている板に乗る。そこから、水素の子か、端の板の人のほうを向いて「話す・調べる」。金色のふちの相手が、いま動ける。')}</p>
+        <p>${T('<b>{0}</b>：{1}', T('水素の子'), T('空席へ移る。もといた席が、新しい空席になる。板の形は変わらない。空席を運びたいときに使う。'))}</p>
+        ${move('h')}
+        <p>${T('<b>{0}</b>：{1}', T('端の板（メチル）'), T('板ごと、空席の向いている先へ移る。板の形が変わる。橋をのばすときに使う。'))}</p>
+        ${move('m')}
+        <h4>${T('3. 揺れの止め方')}</h4>
+        <p>${T('空席のある板に、つながっている板の数で決まる。橋をのばしたら、空席を、3 枚とつながった板へ運ぶ。')}</p>
+        <div class="raft-fig"><figure>${fig('s2')}<figcaption>${T('2 枚（第二級）：揺れる')}</figcaption></figure><figure>${fig('s3')}<figcaption>${T('3 枚（第三級）：止まる')}</figcaption></figure></div>
+        <h4>${T('4. こまったとき')}</h4>
+        <ul><li>${T('点線のとなりの板で、点線のほうを向いた席を空席にする。そのあと端の板を動かすと、点線のところへ入る。')}</li>
+          <li>${T('端の板には、空席をつくれない（第一級カチオンは不安定）。')}</li>
+          <li>${T('どう動かしても、逆に動かせば元に戻る。メニューから、はじめの形にも戻せる。')}</li></ul>
+      </div>
+      <div class="center"><button class="btn" data-act="raftHelp">${T('とじる')}</button></div>
+    </div>`;
+  }
+  function drawRaftHelp() {
+    document.querySelectorAll('canvas[data-fig]').forEach(c => {
+      const F = RAFT_FIG[c.dataset.fig], g = c.getContext('2d'), after = !!c.dataset.after;
+      const R = { w: 4, h: 3, l: 0, an: '0,1', g: c.dataset.fig === 'm' ? '3,1' : null }, s0 = { B: RAFT.make(...F.B), A: F.A, h: F.h };
+      const s = after ? RAFT.talk(R, s0, F.hero, F.to).s : s0, camX = 1, camY = 3.75, P = (k, i) => { const [x, y] = RAFT.pos(R, k); return [(x - camX) * TILE + 16 + (i == null ? 0 : RAFT.D[i][0] * 22), (y - camY) * TILE + 16 + (i == null ? 0 : RAFT.D[i][1] * 22)]; };
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#1f4e6e'; g.fillRect(0, 0, c.width, c.height);
+      if (R.g && !after) { const [x, y] = P(R.g); g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(x - 15, y - 15, 30, 30); g.setLineDash([]); }
+      paintRaft(g, R, s, camX, camY, 0.5);
+      if (F.hero) { const [x, y] = P(F.hero); Sprites.drawChar(g, 'hero', x - 16, y - 16, TILE, { colors: S.party.map(id => comp(id).color), dir: ['up', 'right', 'down', 'left'][F.to] }); }
+      if (F.hero && !after) {
+        // 動く相手から、行き先への矢印
+        const m = c.dataset.fig === 'm', a = m ? P(RAFT.at(F.hero, F.to)) : P(F.hero, F.to), b = m ? P(R.g) : P(F.A, F.h), y = m ? 0 : -14;
+        const from = m ? [a[0] + 14, a[1] + 14] : [a[0] - 4, a[1] - 8], to = m ? [b[0], b[1] + 18] : [b[0] + 5, b[1] - 9], q = m ? [b[0], a[1] + 26] : [(a[0] + b[0]) / 2, a[1] + y - 8];
+        g.strokeStyle = g.fillStyle = '#ffc83d'; g.lineWidth = 3; g.beginPath(); g.moveTo(...from); g.quadraticCurveTo(...q, ...to); g.stroke();
+        const an = Math.atan2(to[1] - q[1], to[0] - q[0]); g.save(); g.translate(...to); g.rotate(an); g.beginPath(); g.moveTo(5, 0); g.lineTo(-6, -6); g.lineTo(-6, 6); g.fill(); g.restore();
+      }
+      if (F.num) RAFT.nb(s, s.A).sort((a, b) => P(a)[0] - P(b)[0] || P(a)[1] - P(b)[1]).forEach((k, i) => {
+        const [x, y] = P(k), bx = x + 13, by = y - 13;
+        g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(bx, by, 9, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#000'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, bx, by + 1);
+      });
+    });
   }
 
   // ---- 第 7 章：プロトンの灯（論理は maps.js の LAMP） ----
@@ -1635,6 +1726,7 @@
   }
   function action() {
     if (UI.log) return actions.log();
+    if (UI.help) return actions.raftHelp();
     if (UI.menu || UI.shop) return;
     if (UI.scene || UI.msg) return advance();
     if (UI.choice || !settle()) return;
@@ -1704,6 +1796,8 @@
   function enterScene() {
     const oe = [].concat(map().onEnter || []).find(o => !S.flags[o.flag] && (!o.when || o.when(S.flags)));
     if (oe) { S.flags[oe.flag] = true; playScene(oe.scene); }
+    // はじめていかだの水面に来たときに 1 回だけ、渡り方を開く
+    else if (raftOn() && !busy()) { raft(); const rs = Object.values(S.c7r); if (!rs.some(r => r.help)) { raft().rec.help = true; UI.help = true; UI.held = null; save(); renderOverlay(); } }
   }
 
   // =================================================================
@@ -2453,7 +2547,7 @@
       }
       if (devParty().length !== 4) return;
       S = devState(n, UI.dev.diff, UI.dev.cfg); clearLog();
-      UI.shadow = null; UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.clearCh = null;
+      UI.shadow = null; UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.help = false; UI.clearCh = null;
       if (n <= 7) return actions[`toCh${n}`]();
       S.map = 'lab'; S.x = 5; S.y = 5; S.dir = 'up';
       save(); UI.screen = 'world'; render();
@@ -2464,7 +2558,7 @@
       S = normalize(s);
       if (S.hp <= 0 || UI.screen === 'over') S.hp = S.maxHp;
       UI.shadow = null;   // 鏡の広間の影は、読み込んだ位置に合わせて置き直す
-      UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.choice = null; UI.trail = null;
+      UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.help = false; UI.choice = null; UI.trail = null;
       UI.screen = 'world';
       render();
       if (!S.cfg) return playScene('prologue');
@@ -2525,9 +2619,14 @@
       flash(T('{0}が仲間になった！ メニューの「仲間を付け替える」で結合できる', tr(c.name)));
     },
     advance() { advance(); },
-    log() { if (UI.shop) return; UI.log = !UI.log; UI.menu = false; UI.held = null; Sound.se('blip'); renderOverlay(); },
+    log() { if (UI.shop) return; UI.log = !UI.log; UI.menu = false; UI.help = false; UI.held = null; Sound.se('blip'); renderOverlay(); },
     // 開いているメニューは、いつでも閉じられる
-    menu() { if (!UI.menu && (UI.scene || UI.msg || UI.shop || UI.choice || !settle())) return; UI.menu = !UI.menu; Sound.se('blip'); renderOverlay(); },
+    // いかだの渡り方（図つき）。会話の途中では開かない
+    raftHelp() {
+      if (!UI.help && (!raftOn() || UI.scene || UI.msg || UI.shop || UI.choice || UI.log || !settle() || !raftOn())) return;
+      UI.help = !UI.help; UI.menu = false; UI.held = null; Sound.se('blip'); renderOverlay();
+    },
+    menu() { if (UI.help) return actions.raftHelp(); if (!UI.menu && (UI.scene || UI.msg || UI.shop || UI.choice || !settle())) return; UI.menu = !UI.menu; Sound.se('blip'); renderOverlay(); },
     drink(id) {
       const it = ITEMS[id];
       if (S.items[id] > 0 && it.heal && S.hp < S.maxHp) { S.items[id]--; S.hp = Math.min(S.maxHp, S.hp + it.heal); Sound.se('heal'); refreshHud(); renderOverlay(); }
@@ -2676,10 +2775,10 @@
     if (UI.screen === 'ending' && ['Enter', ' ', 'z', 'Z'].includes(e.key)) { e.preventDefault(); actions.endingNext(); return; }
     if (UI.screen !== 'world') return;
     // ログを開いているあいだ：上下キーで読み進め、ほかのキーで閉じる
-    if (UI.log) {
+    if (UI.log || UI.help) {
       const el = document.getElementById('log');
       if (['ArrowUp', 'ArrowDown', 'w', 's'].includes(e.key)) { e.preventDefault(); if (el) el.scrollTop += ['ArrowUp', 'w'].includes(e.key) ? -60 : 60; }
-      else if (['Enter', ' ', 'z', 'Z', 'x', 'X', 'Escape', 'l', 'L'].includes(e.key)) { e.preventDefault(); if (!e.repeat) actions.log(); }
+      else if (['Enter', ' ', 'z', 'Z', 'x', 'X', 'Escape', 'l', 'L'].includes(e.key)) { e.preventDefault(); if (!e.repeat) UI.help ? actions.raftHelp() : actions.log(); }
       return;
     }
     if (['l', 'L'].includes(e.key) && !UI.shop) { e.preventDefault(); if (!e.repeat) actions.log(); return; }
