@@ -1251,7 +1251,8 @@
     if (S.x < RAFT.right(R) || S.flags[R.flag]) return false;
     S.flags[R.flag] = true; UI.held = null; refreshHud();
     // 会話の途中で閉じても、いかだの上からやり直せるように、保存は会話の終わりに（hold）
-    if (!R.over) { save(); return false; }
+    // 会話のないいかだは、ここでは保存しない（すぐ次のマップへ移って、そこで保存する。出口のマスの上で再開しないように）
+    if (!R.over) return false;
     playScene(R.over, null, true); return true;
   }
   function raftRestart() {
@@ -1612,10 +1613,19 @@
     }
   }
 
+  // 歩いている途中（1 歩の動きのあいだ）にボタンが押されたら、その 1 歩を先に終わらせる。
+  // 着いた先で出来事（会話・移動・戦い）が起きたら false（押されたボタンは、なかったことにする）
+  function settle() {
+    if (!UI.move) return true;
+    const m = S.map;
+    UI.move = null; afterStep();
+    return !busy() && UI.screen === 'world' && S.map === m;
+  }
   function action() {
     if (UI.log) return actions.log();
     if (UI.menu || UI.shop) return;
     if (UI.scene || UI.msg) return advance();
+    if (UI.choice || !settle()) return;
     const [dx, dy] = DIRS[S.dir], fx = S.x + dx, fy = S.y + dy;
     const ev = eventAt(fx, fy, 'bump');
     if (ev) return trigger(ev);
@@ -2492,7 +2502,8 @@
     },
     advance() { advance(); },
     log() { if (UI.shop) return; UI.log = !UI.log; UI.menu = false; UI.held = null; Sound.se('blip'); renderOverlay(); },
-    menu() { if (UI.scene || UI.msg || UI.shop) return; UI.menu = !UI.menu; Sound.se('blip'); renderOverlay(); },
+    // 開いているメニューは、いつでも閉じられる
+    menu() { if (!UI.menu && (UI.scene || UI.msg || UI.shop || UI.choice || !settle())) return; UI.menu = !UI.menu; Sound.se('blip'); renderOverlay(); },
     drink(id) {
       const it = ITEMS[id];
       if (S.items[id] > 0 && it.heal && S.hp < S.maxHp) { S.items[id]--; S.hp = Math.min(S.maxHp, S.hp + it.heal); Sound.se('heal'); refreshHud(); renderOverlay(); }

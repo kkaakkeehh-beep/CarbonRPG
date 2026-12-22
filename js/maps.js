@@ -133,8 +133,10 @@ const Maps = (() => {
     if (!f.ch7) return f.clear6 ? G('研究所へ戻る（第 7 章が始まる）', ['town', 5, 11], ['lab', 5, 3]) : null;
     if (!f.c7_boss) {
       const W4 = ['minato', 20, 6];
-      if (!f.c7_go) return G('カチオーネに声をかける', ['lab', 8, 6]);
-      if (!f.c7_kuro) return G('カルボニル港の、西の外れの浜へ', ['town', 21, 5], ['port', 0, 13], ['hama', 15, 2]);
+      // 劇場の裏の扉が開いたあと、引き返しても道が分かるように
+      const ON = [['tana', 7, 0], W4, ['watashi', 14, 8], ['gekijo', 15, 0], ['ura', 6, 0]];
+      if (!f.c7_go) return G('カチオーネに声をかける', ['town', 5, 11], ['lab', 8, 6]);
+      if (!f.c7_kuro) return G('カルボニル港の、西の外れの浜へ', ['lab', 5, 8], ['town', 21, 5], ['port', 0, 13], ['hama', 15, 2]);
       if (!f.c7_ice) return G('灯台守と、浜で夜を待つ', ['port', 0, 13], ['hama', 3, 3]);
       if (!f.c7_port) return G('氷の棚を越えて、その先の港へ', ['tana', 7, 0]);
       if (!f.c7_ask) return V('港の人たちに話を聞いて、セカンドを探す', ['tana', 7, 0], ['minato', 10, 2]);
@@ -144,9 +146,9 @@ const Maps = (() => {
       if (!f.c7_melt) return G('表の門から、劇場の外へ', ['gekijo', 0, 8]);
       if (!f.c7_decide) return G('渡し場で、セカンドと話す', ['gekijo', 0, 8], ['tana', 7, 0], W4, ['watashi', 8, 4]);
       if (!f.c7_zdoor) return G(here === 'ura' ? '泉の灯を弱らせずに、いちばん奥の扉まで運ぶ' : '劇場の裏から、沖の突堤へ', ['tana', 7, 0], W4, ['watashi', 14, 8], ['gekijo', 15, 0], ['ura', 6, 0]);
-      if (!f.c7_magic) return G('奥の小さな舞台へ', ['ura', 6, 0], ['oku7', 5, 2]);
-      if (!f.c7_r3) return G('沖の突堤へ', ['oku7', 5, 0], ['ikada3', 14, 5]);
-      if (!f.c7_sb) return G('突堤の先へ', ['ikada3', 14, 5], ['tottei', 5, 2]);
+      if (!f.c7_magic) return G('奥の小さな舞台へ', ...ON, ['oku7', 5, 2]);
+      if (!f.c7_r3) return G('沖の突堤へ', ...ON, ['oku7', 5, 0], ['ikada3', 14, 5]);
+      if (!f.c7_sb) return G('突堤の先へ', ...ON, ['oku7', 5, 0], ['ikada3', 14, 5], ['tottei', 5, 2]);
       const ask = [['c7_k1', 4, 4], ['c7_k2', 7, 8], ['c7_k3', 14, 4], ['c7_k4', 16, 7]].filter(([k]) => !f[k]).map(([, x, y]) => ['minato', x, y]);
       if (ask.length) return G('港の人たちに、どうしたいかを聞く', ['watashi', 0, 5], ...ask);
       if (!f.c7_k5 || !f.c7_k6) return G('劇場の門の前へ', W4, ...[['c7_k5', 12, 9], ['c7_k6', 13, 8]].filter(([k]) => !f[k]).map(([, x, y]) => ['watashi', x, y]));
