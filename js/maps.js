@@ -120,7 +120,7 @@ const Maps = (() => {
       if (!f.c6_tempo) return G('研究所へ戻って、教授に知らせる', ['town', 5, 11], ['lab', 5, 3]);
       if (!f.c6_toko) return G('村の南の薬草屋へ', ['town', 15, 11]);
       if (!f.c6_lane) return G('村の西の、油の小道で連鎖を止める', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 8, 4]);
-      if (!f.c6_chika) return G('小道の奥から、地下の油蔵へ', ['lane', 0, 5], ['chika', 5, 2]);
+      if (!f.c6_chika) return G(here === 'chika' ? '地下の油蔵の、樽の重合を止める' : '小道の奥から、地下の油蔵へ', ['lane', 0, 5], ['chika', 5, 2]);
       if (!f.c6_kuramae) return G('油倉の前庭の樽を止める', ['chika', 0, 3], ['kuramae', 8, 3]);
       if (!f.c6_night) return G('研究所のベッドで、夜まで休む', ['kuramae', 16, 2], ['nomichi', 15, 4], ['town', 5, 11], ['lab', 9, 1]);
       if (!f.c6_peruo1) return G('夜の油倉へ', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['kuramae', 8, 1], ['kura', 2, 4]);
@@ -1620,24 +1620,24 @@ const Maps = (() => {
       blockedText: { '門': '裏口の戸だ。……今は、開かない。' },
       events: [
         { x: 5, y: 7, on: 'step', warp: { map: 'kuramae', x: 8, y: 2, dir: 'down' } },
-        { x: 0, y: 4, on: 'step', when: f => f.c6_peruo1, warp: { map: 'slope', x: 10, y: 2, dir: 'left' } },
+        { x: 0, y: 4, on: 'step', when: f => f.c6_peruo1, warp: { map: 'slope', x: 11, y: 2, dir: 'left' } },
         { x: 2, y: 4, sprite: 'peruo', on: 'bump', when: f => !f.c6_peruo1, scene: 'c6_kura' },
       ],
     },
     slope: {
       name: '風車小屋への坂', ch: 6,
       grid: [
-        'TTTTT柵柵TTTTT',
-        'T.........T.',
-        'T..........,',
-        'T.........T.',
-        'TT.TTT.TT.TT',
-        '岩陽陽陽陽陽陽陽陽陽岩T',
-        'TT.TTT.TTTTT',
-        'T.灯.......TT',
-        'T.........TT',
-        '岩陽陽陽陽陽陽陽陽陽岩T',
-        'TTTT氷氷TTTTTT',
+        'TTTTT柵柵TTTTTT',
+        'T.........T.T',
+        'T...........,',
+        'T.........T.T',
+        'TT.TTT.TT.TTT',
+        '岩陽陽陽陽陽陽陽陽陽岩TT',
+        'TT.TTT.TTTTTT',
+        'T.灯.......TTT',
+        'T.........TTT',
+        '岩陽陽陽陽陽陽陽陽陽岩TT',
+        'TTTT氷氷TTTTTTT',
       ],
       onEnter: { flag: 'c6_slope', when: f => f.c6_peruo1, scene: 'c6_slope' },
       // 白い札の箱を全部氷室に入れると、風車小屋への柵が開く
@@ -1646,11 +1646,12 @@ const Maps = (() => {
       blockedText: { '柵': '木の柵だ。白い札の木箱をみんな氷室に入れたら、通してもらおう。', '氷': '氷室の入口だ。中は、冷たくて暗い。（白い札の木箱を押して入れる）', '岩': '低い岩だ。朝日が、その上を越えて差しこんでいる。' },
       inspect: { '灯': 'ランプがともっている。まわりが、ほんのり温かい。' },
       events: [
-        { x: 11, y: 2, on: 'step', warp: { map: 'kura', x: 1, y: 4, dir: 'right' } },
+        { x: 12, y: 2, on: 'step', warp: { map: 'kura', x: 1, y: 4, dir: 'right' } },
         { x: 5, y: 0, on: 'step', when: f => f.c6_boxes, warp: { map: 'fusha', x: 4, y: 5, dir: 'up' } },
         { x: 6, y: 0, on: 'step', when: f => f.c6_boxes, warp: { map: 'fusha', x: 5, y: 5, dir: 'up' } },
       ],
-      // テンポとトコは、坂の入口に立つ
+      // テンポとトコは、坂の入口に立つ。2 人のあいだ（11, 2）には、木箱を押せない（話しかけられなくなり、出口もふさがるので）
+      noCrate: [[11, 2]],
       stand: { tempo: [11, 1], toko: [11, 3] },
     },
     fusha: {

@@ -1057,7 +1057,7 @@
       else flash(T('白い札の木箱を、氷室に入れた（{0}/{1}）', n, all.length));
       return true;
     }
-    if (!passableTile(ch) || crateAt(bx, by) || eventAt(bx, by)) return false;
+    if (!passableTile(ch) || crateAt(bx, by) || eventAt(bx, by) || (map().noCrate || []).some(([x, y]) => x === bx && y === by)) return false;
     b.x = bx; b.y = by;
     // 動かした箱のほかに、日よけがなくなって日に当たる箱もある
     const broken = box().filter(o => SL.breaks(map(), box(), o));

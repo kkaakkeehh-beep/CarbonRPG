@@ -2257,7 +2257,7 @@ const Story = (() => {
       { w: 'テンポ', t: '日が昇る前に、冷たい場所へ運ぶんじゃ。' },
       { do: 'flag', f: 'c6_peruo1' },
       { do: 'flag', f: 'c6_slope' },
-      { do: 'warp', map: 'slope', x: 10, y: 2, dir: 'left' },
+      { do: 'warp', map: 'slope', x: 11, y: 2, dir: 'left' },
       ...SLOPE_IN,
     ],
     // シーン 7：風車小屋への坂（仕掛け 2「温めない」）。倉から来ずに入ったときも、同じ話を聞く
