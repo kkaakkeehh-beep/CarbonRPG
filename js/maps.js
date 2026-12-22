@@ -486,7 +486,7 @@ const Maps = (() => {
         { x: 6, y: 6, sprite: 'water', on: 'bump', scene: f => staged('water', f) },
         { x: 8, y: 8, sprite: 'methane', on: 'bump', scene: f => staged('methane', f) },
         { x: 9, y: 8, sprite: 'glucose', on: 'bump', when: f => f.c5_boss, scene: 'c5_epi_glucose' },
-        { x: 3, y: 12, sprite: 'shop', on: 'bump', shop: true },
+        { x: 2, y: 11, sprite: 'shop', on: 'bump', shop: true },
         { x: 21, y: 5, on: 'step', eastGate: true },
         { x: 3, y: 11, sprite: 'sign', on: 'bump', text: '購買部　コーヒー・エナジードリンク・参考書あります' },
         // 第 6 章：薬草屋のトコ（小道へ出かけているあいだは、店にいない）と、菓子屋のおばあさん
