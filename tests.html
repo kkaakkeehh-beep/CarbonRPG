@@ -90,7 +90,7 @@
       if (!q.explain && !q.anyOk) bad.push(`${q.id}: 解説がない`);
     }
     check(`問題データの形式（${Questions.LIST.length} 問）`, !bad.length, bad.join('\n'));
-    for (const ch of [1, 2, 3, 4, 5, 6, 7]) for (let d = 1; d <= 4; d++) {
+    for (const ch of [1, 2, 3, 4, 5, 6, 7, 8]) for (let d = 1; d <= 4; d++) {
       const n = Questions.pickSet(ch, d).filter(q => !q.special).length;
       check(`第${ch}章・${Questions.DIFFS[d].name}: 20 問以上（${n} 問）`, n >= 20, `${n} 問`);
     }
@@ -167,6 +167,21 @@
       if (long > qs.length * 0.4) c7Bad.push(`難易度 ${d}: 正解がいちばん長い問題が ${long} 問`);
     }
     check('第7章: 分野ごとの問題数・選択肢の長さ', !c7Bad.length, c7Bad.join('\n'));
+    // 第 8 章：有機リチウムと Grignard（polar）・有機銅と亜鉛（cu）・金属交換とカップリング（cross）。ギルマン（いまの難易度と 1 つ下）とブチリチ（いまと 1 つ上）の出題が足りる
+    check('第8章の問題すべてに tag（polar / cu / cross）', Questions.LIST.filter(q => q.ch === 8).every(q => ['polar', 'cu', 'cross'].includes(q.tag)), '');
+    const c8Bad = [];
+    for (let d = 1; d <= 4; d++) {
+      const n = (tag, ds) => Questions.LIST.filter(q => q.ch === 8 && q.tag === tag && ds.includes(q.diff)).length;
+      if (n('cu', [d, Math.max(1, d - 1)]) < 8) c8Bad.push(`難易度 ${d} のギルマン: ${n('cu', [d, Math.max(1, d - 1)])} 問`);
+      for (const tag of ['polar', 'cross']) if (n(tag, [d, Math.min(4, d + 1)]) < 8) c8Bad.push(`難易度 ${d} のブチリチ（${tag}）: ${n(tag, [d, Math.min(4, d + 1)])} 問`);
+      const qs = Questions.pickSet(8, d), long = qs.filter(q => q.choices[q.a].length > Math.max(...q.choices.filter((_, i) => i !== q.a).map(c => c.length))).length;
+      if (long > qs.length * 0.4) c8Bad.push(`難易度 ${d}: 正解がいちばん長い問題が ${long} 問`);
+      const w = Questions.LIST.filter(q => q.ch === 1 && [d, Math.max(1, d - 1)].includes(q.diff) && GameData.ENEMIES.bnbr.topics.includes(q.topic)).length;
+      if (w < 3) c8Bad.push(`難易度 ${d} の臭化ベンジル: ${w} 問`);
+    }
+    // 灰の正体は第 10 章の答え。それより前に、問題文や解説でも言わない
+    for (const q of Questions.LIST.filter(q => q.ch === 8)) if (/酸化リチウム|Li₂O|燃焼/.test(JSON.stringify(q).replace(/水酸化リチウム/g, ''))) c8Bad.push(`${q.id}: 灰の正体にふれている`);
+    check('第8章: 分野ごとの問題数・選択肢の長さ・伏線', !c8Bad.length, c8Bad.join('\n'));
     const smiBad = [];
     for (const q of Questions.LIST.filter(q => q.smiles)) {
       SmilesDrawer.parse(q.smiles, () => {}, () => smiBad.push(`${q.id}: ${q.smiles}`));
@@ -813,6 +828,13 @@
     // ---- 構造式の E/Z が、SMILES のとおりに描かれる（SmilesDrawer は共役ジエンで描き違えるので、Mol が直している） ----
     // 期待値は RDKit で作った表：[二重結合の原子 a, b, a の隣, b の隣, 'cis'|'trans']。E/Z のある SMILES を足したら表も足す
     const EZ = {
+      "COC(=O)/C=C/c1ccccc1": [[4, 5, 2, 6, "trans"]],
+      "C/C=C/CC(C)(C)O": [[1, 2, 0, 3, "trans"]],
+      "C/C=C/C(C)(C)O": [[1, 2, 0, 3, "trans"]],
+      "C/C=C/c1ccccc1": [[1, 2, 0, 3, "trans"]],
+      "C/C=C\\c1ccccc1": [[1, 2, 0, 3, "cis"]],
+      "Br/C=C/c1ccccc1": [[1, 2, 0, 3, "trans"]],
+      "CCCCCC/C=C/c1ccccc1": [[6, 7, 5, 8, "trans"]],
       "Br/C(=C/c2ccccc2)c1ccccc1": [[1, 2, 0, 3, "trans"]],
       "Br/C(=C\\c2ccccc2)c1ccccc1": [[1, 2, 0, 3, "cis"]],
       "C/C=C/C": [[1, 2, 0, 3, "trans"]],
@@ -877,6 +899,7 @@
     // 表：SMILES → [重原子の番号, 隣の原子を CIP の高い順に（-1 は H）, R/S]。
     // 環の cis/trans など R/S の付かない立体（表が空）は、SMILES の @ / @@ と描いた形を Mol.stereoCheck で比べる
     const RS = {
+      'C[C@H](OS(=O)(=O)c1ccc(C)cc1)CC': [[1, [2, 13, 0, -1], 'S']],
       'Br[C@H](c1ccccc1)[C@@H](Br)c1ccccc1': [[1, [0, 8, 2, -1], 'R'], [8, [9, 1, 10, -1], 'S']],
       'C=C[C@@H](C)[C@@H](C)C=C': [[2, [4, 1, 3, -1], 'R'], [4, [2, 6, 5, -1], 'S']],
       'CC(=O)O[C@@H](C)[C@@H](C)c1ccccc1': [[4, [3, 6, 5, -1], 'S'], [6, [4, 8, 7, -1], 'S']],

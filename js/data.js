@@ -464,17 +464,16 @@ const GameData = (() => {
       ],
     },
     // ================= 第 8 章 =================
-    // chs: 第 8 章の問題ができるまでの仮（求核置換・カルボニルへの付加・合成）
     // 〈脱離〉ひとりの戦い（経験値も研究費もない）
     bnbr: {
-      name: '臭化ベンジル', sprite: 'bnbr', hp: 60, atk: 9, exp: 0, money: 0, ch: 8, chs: [1], solo: true,
+      name: '臭化ベンジル', sprite: 'bnbr', hp: 60, atk: 9, exp: 0, money: 0, ch: 8, chs: [1], topics: ['SN2', '求核性', '脱離基'], solo: true,
       start: 'そう言わずに！ ……うしろから、ひと声だけ！',
       hit: ['おっと、お目が高い', 'これは、一本取られた'], miss: ['ほら、となりがあきましたよ', '遠慮は、ご無用！'],
       win: '……いやあ、ご立派。おひとりで、じゅうぶんでしたな',
     },
     // 中ボス：ギルマン
     gilman: {
-      name: 'ギルマン', sprite: 'gilman', hp: 170, atk: 13, exp: 60, money: 420, ch: 8, chs: [2, 5], mid: true,
+      name: 'ギルマン', sprite: 'gilman', hp: 170, atk: 13, exp: 60, money: 420, ch: 8, tag: 'cu', mid: true,
       start: 'では、ご縁談を始めさせていただきます',
       hit: ['お見事', 'おや、これは手ごわい'], miss: ['お席が、あたたまってまいりましたね'],
       win: '……けっこうなお手前でした',
@@ -485,11 +484,12 @@ const GameData = (() => {
     },
     // ボス：ブチリチの 6 人。前半は固くて弱い（def: こちらのダメージの倍率）。後半は守りがくずれ、問題ごとに攻撃が強くなる
     buchi: {
-      name: 'ブチリチ', sprite: 'buchi6', hp: 230, atk: 9, exp: 160, money: 0, ch: 8, chs: [2, 5], boss: true,
+      name: 'ブチリチ', sprite: 'buchi6', hp: 230, atk: 9, exp: 160, money: 0, ch: 8, boss: true,
       start: '「そこに」「入れて」「入れて」', riseText: '風と煙：問題ごとに攻撃が強くなる', defText: '6 人の輪：こちらのダメージが小さい',
       hit: ['いたい', 'どこが', 'わからない'], miss: ['あたたかい', 'ここ', 'あたたかい'],
       winLines: ['（輪が、大きくゆれる）', 'ブチリチ「……あつい」', 'ブチリチ「あついの」'],
-      stages: [{ def: 0.65 }, { def: 0.65 }, { atkRise: 2, atkRiseMax: 9 }, { atkRise: 2, atkRiseMax: 9 }],
+      // 出題は、前半が有機リチウムと Grignard、後半が金属交換とカップリング
+      stages: [{ def: 0.65, tag: 'polar' }, { def: 0.65, tag: 'polar' }, { atkRise: 2, atkRiseMax: 9, tag: 'cross' }, { atkRise: 2, atkRiseMax: 9, tag: 'cross' }],
       phases: [
         { at: 0.75, text: 'ブチリチ「ひとりの人は」\nブチリチ「自分の声が」\nブチリチ「聞こえるんでしょう？」' },
         { at: 0.5, text: '（風穴から、強い風。6 人の髪から、煙が上がる）\nブチリチ「あつい」\nブチリチ「あつい」\n---\nブチリチ「でも、これで」\nブチリチ「ひとりに」\n（輪の守りが、くずれはじめた）', transform: 'buchi6b', name: 'ブチリチ' },

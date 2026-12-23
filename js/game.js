@@ -2042,9 +2042,10 @@
   // =================================================================
   // 問題バトル
   // =================================================================
-  function questionPool(B) {
+  // ds: 出題する難易度（省くと、いまの難易度と、ボスは 1 つ上・ほかは 1 つ下）
+  function questionPool(B, ds) {
     const E = ENEMIES[B.key], d = S.diff, ch = E.ch || 1;
-    const diffs = E.boss ? [d, Math.min(4, d + 1)] : B.key === 'duo' ? [d] : [d, Math.max(1, d - 1)];
+    const diffs = ds || (E.boss ? [d, Math.min(4, d + 1)] : B.key === 'duo' ? [d] : [d, Math.max(1, d - 1)]);
     // chs があれば、その章の問題から出す（物語の中の決まった問題 special は混ぜない）。'5:synth' は、その章のその tag だけ
     const chs = E.chs || [ch];
     let pool = Questions.LIST.filter(q => !q.special && !I18N.skipQ(q.id) && (chs.includes(q.ch) || chs.includes(`${q.ch}:${q.tag}`)) && diffs.includes(q.diff));
@@ -2063,17 +2064,21 @@
     if (sg.queue) { if (!B.squeue) { B.squeue = [...sg.queue]; B.hp = Math.max(B.hp, B.squeue.length); } const id = B.squeue.shift(); return Questions.LIST.find(q => q.id === id); }
     const pool = questionPool(B);
     // いまの難易度の問題を優先し、未出題のものから選ぶ
-    let cand = pool.filter(q => !S.used[q.id] && q.diff === S.diff);
-    if (!cand.length) cand = pool.filter(q => !S.used[q.id]);
+    const fresh = q => !S.used[q.id] && !B.asked.has(q.id);
+    let cand = pool.filter(q => fresh(q) && q.diff === S.diff);
+    if (!cand.length) cand = pool.filter(fresh);
     // 中ボスなどの得意分野は、未出題のものがあれば優先する
     const E = ENEMIES[B.key], topics = stageOf(B, E).topics || E.topics;
     if (topics) {
-      let pref = pool.filter(q => !S.used[q.id] && topics.includes(q.topic));
+      let pref = pool.filter(q => fresh(q) && topics.includes(q.topic));
       // 段階のあるボスは、ほかのバトルで出た問題でも、その段階の分野を優先する（同じバトルの中では重ねない）
       if (!pref.length && E.stages) pref = pool.filter(q => topics.includes(q.topic) && !B.asked.has(q.id));
       if (pref.length) cand = pref;
     }
-    if (!cand.length) { pool.forEach(q => delete S.used[q.id]); cand = pool.filter(q => !B.asked.has(q.id)); if (!cand.length) cand = pool; }
+    if (!cand.length) { pool.forEach(q => delete S.used[q.id]); cand = pool.filter(q => !B.asked.has(q.id)); }
+    // このバトルで出しつくしたら、となりの難易度から足す（同じ問題を、同じバトルで 2 度出さない）
+    if (!cand.length) cand = questionPool(B, [S.diff === 4 ? 3 : S.diff + 1]).filter(q => !B.asked.has(q.id));
+    if (!cand.length) cand = pool;
     const q = cand[Math.floor(Math.random() * cand.length)];
     S.used[q.id] = true; B.asked.add(q.id);
     return q;
