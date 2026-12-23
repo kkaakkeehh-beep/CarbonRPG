@@ -784,6 +784,33 @@ const Sprites = (() => {
       if ((tx + ty) % 2) { circle(c, x, y, s, 8, 7.4, 2.6, '#f4efe4', '#b9ad97'); circle(c, x, y, s, 8, 7.4, 1.3, '#ffd27a'); }
     },
     '寝': (c, x, y, s) => { TILE['間'](c, x, y, s, 1, 1); dot(c, x, y, s, 2, 1, 12, 14, '#7d5438'); dot(c, x, y, s, 3, 2, 10, 12, '#f1ede2'); dot(c, x, y, s, 3, 7, 10, 7, '#7f9fc9'); dot(c, x, y, s, 4.5, 3, 7, 3, '#ffffff'); },
+    // ---- 第 9 章：窒素の抜ける坑道 ----
+    // 坑道の床 / 掘った壁（下が床なら、丸太の支えが見える） / 出入口
+    '坑': (c, x, y, s, tx, ty) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#857a66');
+      for (let i = 0; i < 4; i++) dot(c, x, y, s, hash(tx, ty, i) * 14, hash(tx, ty, i + 9) * 14, 1.6, 1, i % 2 ? '#9a8f7a' : '#6f6554');
+    },
+    '掘': (c, x, y, s, tx, ty, nb) => {
+      dot(c, x, y, s, 0, 0, 16, 16, '#3a3036');
+      const a = hash(tx, ty) * 5, b = hash(tx, ty, 2) * 5;
+      poly(c, x, y, s, [[0, 5 + b], [5 + a, 2], [12, 5], [10, 11], [2, 12]], '#4a3f46'); poly(c, x, y, s, [[9, 12], [13, 7], [16, 9], [16, 16], [7, 16]], '#2f262c');
+      if (nb && !['掘', undefined].includes(nb(0, 1))) { dot(c, x, y, s, 0, 11, 16, 5, '#2a2126'); if ((tx + ty) % 3 === 0) { dot(c, x, y, s, 6, 1, 4, 15, '#7d5731'); dot(c, x, y, s, 6, 1, 1.2, 15, '#a87a48'); } dot(c, x, y, s, 0, 1, 16, 2.4, '#6b4a2b'); dot(c, x, y, s, 0, 1, 16, 0.8, '#94693d'); }
+    },
+    '洞': (c, x, y, s) => { dot(c, x, y, s, 0, 0, 16, 16, '#6b4a2b'); dot(c, x, y, s, 0, 0, 16, 2, '#94693d'); dot(c, x, y, s, 2.4, 2, 11.2, 14, '#5e5546'); dot(c, x, y, s, 2.4, 2, 11.2, 3, '#2a2126'); },
+    // 磨いた岩の壁と床（ジアゾの部屋） / 厚いガラス / 奥の戸（ジアゾが出ていったあとは、あいている）
+    '磨': (c, x, y, s, tx, ty, nb) => { dot(c, x, y, s, 0, 0, 16, 16, '#8494a6'); poly(c, x, y, s, [[2, 0], [7, 0], [1, 16], [0, 16], [0, 6]], '#9fb0c0'); if (nb && nb(0, 1) !== '磨') { dot(c, x, y, s, 0, 13, 16, 3, '#5c6b7c'); } },
+    '滑': (c, x, y, s, tx, ty) => { dot(c, x, y, s, 0, 0, 16, 16, '#b7c4d2'); poly(c, x, y, s, [[9, 0], [13, 0], [5, 16], [1, 16]], '#cbd6e1'); if ((tx + ty) % 2) dot(c, x, y, s, 0, 0, 16, 16, 'rgba(120,140,165,.12)'); },
+    '硝': (c, x, y, s, tx, ty) => { TILE['滑'](c, x, y, s, tx, ty); dot(c, x, y, s, 0, 3, 16, 11, 'rgba(150,225,240,.72)'); dot(c, x, y, s, 0, 2, 16, 1.4, '#eefcff'); dot(c, x, y, s, 0, 13, 16, 1.6, '#5fa4b6'); poly(c, x, y, s, [[4, 4], [7, 4], [4, 13], [1, 13]], 'rgba(255,255,255,.55)'); },
+    '扇': (c, x, y, s, tx, ty) => { TILE['硝'](c, x, y, s, tx, ty); dot(c, x, y, s, 1, 2, 1.4, 13, '#48606e'); dot(c, x, y, s, 13.6, 2, 1.4, 13, '#48606e'); dot(c, x, y, s, 11, 8, 1.4, 2.4, '#2d3d48'); },
+    '奥': (c, x, y, s) => { dot(c, x, y, s, 0, 0, 16, 16, '#5c6b7c'); dot(c, x, y, s, 2, 2, 12, 14, '#2f3a48'); dot(c, x, y, s, 3, 3, 10, 13, '#48586a'); dot(c, x, y, s, 11, 9, 1.4, 1.8, '#e0c060'); },
+    // 霜のついた床（冷たい坑）
+    '霜': (c, x, y, s, tx, ty) => { TILE['坑'](c, x, y, s, tx, ty); dot(c, x, y, s, 0, 0, 16, 16, 'rgba(190,222,245,.6)'); for (let i = 0; i < 4; i++) { const a = 1 + hash(tx, ty, i + 20) * 12, b = 1 + hash(tx, ty, i + 26) * 12; dot(c, x, y, s, a, b, 3, 0.7, '#f4fbff'); dot(c, x, y, s, a + 1.1, b - 1.1, 0.7, 3, '#f4fbff'); } },
+    // 風の来ない、まっ暗な部屋 / ざらざらの岩 / 光る石（ダイヤモンド）
+    '暗': (c, x, y, s, tx, ty) => { dot(c, x, y, s, 0, 0, 16, 16, '#171926'); if (hash(tx, ty) < 0.4) dot(c, x, y, s, hash(tx, ty, 3) * 13, hash(tx, ty, 4) * 13, 2, 1, '#242738'); },
+    '粗': (c, x, y, s, tx, ty) => { dot(c, x, y, s, 0, 0, 16, 16, '#84695a'); for (let i = 0; i < 7; i++) { const a = hash(tx, ty, i) * 13, b = hash(tx, ty, i + 11) * 13; poly(c, x, y, s, [[a, b + 2], [a + 1.4, b], [a + 3, b + 2.2]], i % 2 ? '#a08372' : '#5f4a3f'); } },
+    '晶': (c, x, y, s, tx, ty) => { TILE['掘'](c, x, y, s, tx, ty); poly(c, x, y, s, [[8, 3], [12, 7], [8, 13], [4, 7]], '#d9f6ff', '#7fc4d8'); poly(c, x, y, s, [[8, 3], [9.5, 7], [8, 13], [6.5, 7]], '#ffffff'); dot(c, x, y, s, 4, 6.6, 8, 0.7, '#9fd8e8'); },
+    // 北の山道の、岩のすきま（第 9 章から通れる）
+    '隙': (c, x, y, s, tx, ty, nb) => TILE['H'](c, x, y, s, tx, ty, nb),
     '階': (c, x, y, s) => { for (let i = 0; i < 4; i++) { dot(c, x, y, s, 0, i * 4, 16, 3, i % 2 ? '#d9c39a' : '#cbb287'); dot(c, x, y, s, 0, i * 4 + 3, 16, 1, '#8d7450'); } },
     '口': (c, x, y, s) => { dot(c, x, y, s, 0, 0, 16, 16, '#5b3d2a'); dot(c, x, y, s, 2, 0, 12, 16, '#d8b47c'); dot(c, x, y, s, 2, 0, 12, 2, '#8a6a42'); },
     '棚': (c, x, y, s, tx) => { dot(c, x, y, s, 0, 0, 16, 16, '#5e4030'); for (let r = 0; r < 3; r++) { dot(c, x, y, s, 1, r * 5 + 1, 14, 4, '#3a2519'); for (let i = 0; i < 4; i++) dot(c, x, y, s, 2 + i * 3.2, r * 5 + 1.6, 2, 3, ['#e8dcc0', '#cfd8e2', '#e2c9a0', '#d5c3d8'][(i + r + tx) % 4]); } },
@@ -828,7 +855,8 @@ const Sprites = (() => {
     '(', '0', '4', '5', '6', '/', "'",
     '灯', '氷', '門', '柵', '風', '樽', '藪', '岩',
     '壁', '割', '綱', '白', '戸', '席', '幕', '扉', '閉',
-    '崖', '垣', '穴', '畝', '家', '重', '木', '板', '机', '寝', '棚', '窓']);
+    '崖', '垣', '穴', '畝', '家', '重', '木', '板', '机', '寝', '棚', '窓',
+    '掘', '磨', '硝', '扇', '奥', '暗', '晶', '隙']);
 
   // nb(dx, dy) はとなりのタイルの文字を返す（マップの外は木とみなす）
   function drawTile(ctx, ch, x, y, s, tx, ty, nb = () => '.') { (TILE[ch] || TILE['.'])(ctx, x, y, s, tx, ty, nb); }
@@ -959,6 +987,48 @@ const Sprites = (() => {
     cart8(c, x, y, s) { ashBlock(c, x - s * 0.1, y - s * 0.62, s * 1.2); dot(c, x, y, s, -2, 9, 20, 3, '#7d5731'); dot(c, x, y, s, -2, 9, 20, 0.8, '#a87a48'); for (const a of [1.6, 14.4]) { circle(c, x, y, s, a, 12.6, 3, '#4a3320', '#a87a48'); circle(c, x, y, s, a, 12.6, 0.9, '#d9c39a'); } },
     kinoko(c, x, y, s) { dot(c, x, y, s, 0, 9, 16, 5, '#6b4a30'); dot(c, x, y, s, 0, 9, 16, 1.2, '#8a6444'); circle(c, x, y, s, 15, 11.5, 2.4, '#c9a578', '#6b4a30'); for (let i = 0; i < 4; i++) { dot(c, x, y, s, 1.6 + i * 3.4, 8.4 - i * 1.4, 1.2, 2 + i * 1.2, '#f1e4cc'); circle(c, x, y, s, 2.2 + i * 3.4, 8 - i * 1.4, 1.9, '#d8734a', '#8a3f22'); } },
     plug8(c, x, y, s) { plugStone(c, x, y, s); },
+    // ---- 第 9 章：窒素の抜ける坑道 ----
+    // 二人組：手をつないだ、そっくりな 2 人（N₂）
+    pair9(c, x, y, s) { for (const k of [0, 1]) { c.save(); c.translate(x + s * (k ? 0.42 : -0.06), y + s * 0.3); person(c, 0, 0, s * 0.66, { cloth: '#8d96a6', hair: '#5f6878', skin: '#dfe3ea' }); c.restore(); } dot(c, x, y, s, 6.2, 11.4, 4, 1.4, '#dfe3ea'); },
+    // 黄色い子（ジアゾメタンの、いちばん下のきょうだい）
+    dzkid(c, x, y, s) { circle(c, x, y, s, 8, 9.6, 6.4, 'rgba(255,222,70,.35)'); c.save(); c.translate(x + s * 0.18, y + s * 0.32); person(c, 0, 0, s * 0.66, { cloth: '#f4c81f', hair: '#e8a800', skin: '#ffe9c0' }); c.restore(); },
+    // ジアゾ：黄色い上着。二人組が抜けたあとは、透きとおっている
+    diazo(c, x, y, s) { person(c, x, y, s, { cloth: '#f4c81f', hair: '#e8a800', skin: '#ffe3bd' }); dot(c, x, y, s, 4, 8, 8, 1.2, '#fff0a0'); dot(c, x, y, s, 7.6, 8, 0.9, 6, '#b98a08'); dot(c, x, y, s, 6.4, 6.2, 3.2, 0.7, '#b0503a'); dot(c, x, y, s, 5, 0, 1.4, 1.4, '#e8a800'); dot(c, x, y, s, 9.4, -0.4, 1.4, 1.8, '#e8a800'); },
+    diazoC(c, x, y, s) { c.save(); c.globalAlpha *= 0.62; person(c, x, y, s, { cloth: '#d6e6f2', hair: '#e6f0f7', skin: '#f3f8fc' }); dot(c, x, y, s, 4, 8, 8, 1.2, '#f6fbff'); dot(c, x, y, s, 7, 6.6, 2, 0.6, '#8aa0b4'); c.restore(); },
+    // ジアゾと、となりの二人組
+    diazoP(c, x, y, s) { CHAR.pair9(c, x + s * 0.95, y + s * 0.06, s * 0.94); CHAR.diazo(c, x, y, s); },
+    // ロジ：保安係。灰色の作業服と、ヘルメットの灯
+    roji(c, x, y, s) { person(c, x, y, s, { cloth: '#6c7480', hair: '#3c424c', skin: '#d9b08c' }); dot(c, x, y, s, 4, 0, 8, 2.4, '#b9c2cc'); dot(c, x, y, s, 3, 2, 10, 0.8, '#8b949f'); circle(c, x, y, s, 8, 1.2, 1.1, '#ffe27a', '#8b949f'); dot(c, x, y, s, 4, 9.4, 8, 1, '#e0a030'); dot(c, x, y, s, 6.4, 6.4, 3, 0.6, '#6b4030'); },
+    rojiDown(c, x, y, s) { c.save(); c.translate(x, y + s); c.rotate(-Math.PI / 2); CHAR.roji(c, 0, 0, s); c.restore(); },
+    // クルチ：小柄なおばあさん
+    kuruchi(c, x, y, s) { c.save(); c.translate(x + s * 0.09, y + s * 0.18); person(c, 0, 0, s * 0.82, { cloth: '#5a6e8f', dress: true, hair: '#e9e9ee', skin: '#e8c3a0' }); c.restore(); circle(c, x, y, s, 8, 2.8, 1.7, '#e9e9ee'); dot(c, x, y, s, 5.8, 9.6, 4.6, 4.4, '#ece6d6'); },
+    // アシル（若い坑夫）とミグ
+    acyl(c, x, y, s) { person(c, x, y, s, { cloth: '#a0522d', hair: '#3a2418' }); dot(c, x, y, s, 4, 0, 8, 2, '#c9a24a'); dot(c, x, y, s, 5.6, 8, 1, 6, '#6b3318'); dot(c, x, y, s, 9.4, 8, 1, 6, '#6b3318'); },
+    migu(c, x, y, s) { person(c, x, y, s, { cloth: '#4f7a6a', hair: '#8a5a3a', long: true }); dot(c, x, y, s, 4, 8, 8, 1.6, '#e6dcc4'); },
+    // 坑夫。o.col: 上着の色、o.sit: 暗がりに座りこんでいる
+    kofu(c, x, y, s, o = {}) { const g = o.sit, k = g ? 0.14 : 0; person(c, x, y + s * k, s * (1 - k), { cloth: g ? '#66708f' : o.col || '#7f8a5a', hair: g ? '#2b3045' : '#4a3424', skin: g ? '#a9b0c8' : '#eabf94' }); if (!g) dot(c, x, y, s, 4, 0, 8, 1.8, '#c9a24a'); },
+    kofu2(c, x, y, s) { CHAR.kofu(c, x, y, s, { col: '#8a6b52' }); }, kofu3(c, x, y, s) { CHAR.kofu(c, x, y, s, { col: '#5f7f8f' }); },
+    // 眠っている坑夫（寝床の上の毛布）
+    neru9(c, x, y, s) { circle(c, x, y, s, 8, 4.6, 2.7, '#eabf94', '#4a3424'); dot(c, x, y, s, 5.4, 1.6, 5.2, 1.8, '#4a3424'); dot(c, x, y, s, 3, 7.4, 10, 7, '#a0522d'); dot(c, x, y, s, 3, 7.4, 10, 1, '#c98a5a'); dot(c, x, y, s, 6.2, 4.6, 1.2, 0.5, '#4a3424'); dot(c, x, y, s, 8.8, 4.6, 1.2, 0.5, '#4a3424'); },
+    // 広場の人たち：ウォル（α-ジアゾケトン）、アリール（ジアゾニウム塩。氷の箱のそば）、ホフ（N-ブロモアミド）
+    uoru(c, x, y, s) { person(c, x, y, s, { cloth: '#c98a2e', hair: '#6b3f22', long: true, dress: true }); circle(c, x, y, s, 11.6, 9.4, 1.4, '#e2574c', '#7a1f18'); },
+    aryl9(c, x, y, s) { ring(c, x, y, s, 8, 5.4, 6.6, 6, 'rgba(150,205,240,.4)', '#7fb2d8'); person(c, x, y, s, { cloth: '#4f8fc0', hair: '#23405e' }); dot(c, x, y, s, 4, 7, 8, 1.8, '#eaf6ff'); poly(c, x, y, s, [[11, 12], [15, 12], [15, 15.6], [11, 15.6]], '#d6f0ff', '#7fb2d8'); },
+    hof9(c, x, y, s) { person(c, x, y, s, { cloth: '#7a3a2a', hair: '#1f1a18', skin: '#d8a880' }); dot(c, x, y, s, 5.4, 8, 5.2, 1.2, '#d99a6a'); },
+    // イミダ：両どなりに窒素。暗がりの中で、静かに座っている
+    imida(c, x, y, s) { ring(c, x, y, s, 8, 8, 7.6, 5, 'rgba(150,130,220,.28)', '#8f7fd8'); circle(c, x, y, s, 1.6, 10, 1.9, '#4f73d8', '#c9d6ff'); circle(c, x, y, s, 14.4, 10, 1.9, '#4f73d8', '#c9d6ff'); person(c, x, y, s, { cloth: '#3d3a63', dress: true, hair: '#b9b2e6', long: true, skin: '#ddd6ee' }); },
+    // 大きなはかり / 戸の輪 / 発破の箱
+    scale9(c, x, y, s) { dot(c, x, y, s, 0, 11, 16, 3.4, '#6c7480'); dot(c, x, y, s, 0, 11, 16, 1, '#a9b3bf'); dot(c, x, y, s, 7, 3, 2, 8, '#59616e'); circle(c, x, y, s, 8, 3.4, 3.4, '#f4f0e2', '#59616e'); dot(c, x, y, s, 7.8, 1.2, 0.6, 2.6, '#b3261e'); dot(c, x, y, s, 1, 14.4, 2, 1.6, '#3b424d'); dot(c, x, y, s, 13, 14.4, 2, 1.6, '#3b424d'); },
+    wheel9(c, x, y, s) { const u = s / 16; dot(c, x, y, s, 6.6, 8, 2.8, 8, '#4a515c'); c.strokeStyle = '#2a2f38'; c.lineWidth = 3 * u; c.beginPath(); c.arc(x + 8 * u, y + 6.4 * u, 5.2 * u, 0, 7); c.stroke(); c.strokeStyle = '#c0504a'; c.lineWidth = 1.7 * u; c.stroke(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(x + (8 - 5 * Math.cos(a)) * u, y + (6.4 - 5 * Math.sin(a)) * u); c.lineTo(x + (8 + 5 * Math.cos(a)) * u, y + (6.4 + 5 * Math.sin(a)) * u); c.stroke(); } circle(c, x, y, s, 8, 6.4, 1.5, '#e8d8c8', '#2a2f38'); },
+    box9(c, x, y, s) { dot(c, x, y, s, 1, 5, 14, 10, '#8f3a28'); dot(c, x, y, s, 1, 5, 14, 1.6, '#b8543c'); dot(c, x, y, s, 1, 9.6, 14, 1, '#5e2418'); poly(c, x, y, s, [[8, 6.6], [11.4, 12.8], [4.6, 12.8]], '#ffd54a', '#3a1a10'); dot(c, x, y, s, 7.6, 8.6, 0.9, 2.2, '#3a1a10'); dot(c, x, y, s, 7.6, 11.3, 0.9, 0.9, '#3a1a10'); },
+    // もうひとりの蔵番（窒素は、二人で一組）
+    n2keeper2(c, x, y, s) { oilRes(c, x, y, s, { cloth: '#5a6a8a', hair: '#9aa0aa', mark: 'N≡N' }); },
+    // 坑道の敵：ジアゾ酢酸エチル / アジ化ベンゾイル / ケテン / ジクロロカルベン / フェニルニトレン / ブロモアミド
+    c9Eda(c, x, y, s) { blob(c, x, y, s, '#f2cf3a'); poly(c, x, y, s, [[11, 6], [15.6, 3], [15, 8.6]], '#8d96a6', '#4a5262'); circle(c, x, y, s, 3, 4.4, 2, '#e2574c', '#7a1f18'); },
+    c9Benz(c, x, y, s) { ring(c, x, y, s, 8, 9, 6.6, 6, '#d8e4f4', '#44608c'); dot(c, x, y, s, 5.4, 8, 1.4, 1.8, '#1d2b45'); dot(c, x, y, s, 9.4, 8, 1.4, 1.8, '#1d2b45'); [[11.4, 3], [13.6, 1.6], [15.4, 0]].forEach(([a, b]) => circle(c, x, y, s, a, b, 1.5, '#4f73d8', '#c9d6ff')); },
+    c9Ket(c, x, y, s) { for (const [a, k] of [[3, '#4a4f5c'], [8, '#4a4f5c'], [13, '#e2574c']]) circle(c, x, y, s, a, 9, 3, k, '#fff'); dot(c, x, y, s, 5, 8, 1.4, 0.8, '#fff'); dot(c, x, y, s, 5, 9.6, 1.4, 0.8, '#fff'); dot(c, x, y, s, 7, 8, 0.8, 1.6, '#fff'); dot(c, x, y, s, 9, 8, 0.8, 1.6, '#fff'); poly(c, x, y, s, [[1, 4], [3, 6.4], [0.4, 6.8]], '#cfd6e4'); },
+    c9Dicl(c, x, y, s) { circle(c, x, y, s, 8, 8, 4.6, '#2b2f3a', '#fff'); circle(c, x, y, s, 2.8, 12.4, 3, '#5fb84a', '#1f5a14'); circle(c, x, y, s, 13.2, 12.4, 3, '#5fb84a', '#1f5a14'); dot(c, x, y, s, 6, 7, 1.2, 2, '#ff8a7a'); dot(c, x, y, s, 9, 7, 1.2, 2, '#ff8a7a'); circle(c, x, y, s, 7, 1.8, 0.9, '#8fd0ff'); circle(c, x, y, s, 9.2, 1.8, 0.9, '#8fd0ff'); },
+    c9Nitr(c, x, y, s) { ring(c, x, y, s, 8, 10.4, 5.4, 6, '#e6d8f4', '#6a4a94'); circle(c, x, y, s, 8, 3.4, 2.9, '#4f73d8', '#c9d6ff'); dot(c, x, y, s, 6.4, 2.6, 1, 1.6, '#fff'); dot(c, x, y, s, 8.8, 2.6, 1, 1.6, '#fff'); circle(c, x, y, s, 3.6, 2.6, 0.9, '#ffb08a'); circle(c, x, y, s, 12.4, 2.6, 0.9, '#ffb08a'); },
+    c9Brom(c, x, y, s) { blob(c, x, y, s, '#9a4a2c'); circle(c, x, y, s, 12.6, 4, 2.8, '#7a1f12', '#f0a080'); circle(c, x, y, s, 4, 5, 1.8, '#4f73d8', '#c9d6ff'); },
     // ---- 第 7 章：結ばない港 ----
     // アンチモン：白い長衣。まわりを 6 つのフッ素が囲む（8 面体）。手はぜんぶ埋まっている
     antimon(c, x, y, s) {
@@ -1396,7 +1466,7 @@ const Sprites = (() => {
     // ボーカ：カーボを鏡に映した姿。仲間の色の並びも左右が逆。縁は紫
     boka(c, x, y, s, o = {}) {
       c.save(); c.translate(x + s, y); c.scale(-1, 1);
-      CHAR.hero(c, 0, 0, s, { colors: o.colors, dir: 'down', body: '#241a36', rim: '#c9a8ff', eye: '#ffffff' });
+      CHAR.hero(c, 0, 0, s, { colors: o.colors, dir: { left: 'right', right: 'left' }[o.dir] || o.dir || 'down', body: '#241a36', rim: '#c9a8ff', eye: '#ffffff' });
       c.restore();
     },
     // 仮面にひびの入ったラセマイザー

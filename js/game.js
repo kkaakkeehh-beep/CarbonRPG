@@ -39,6 +39,8 @@
   // 第 8 章のあいだも、章のはじめに決まった 1 人（S.c8lv）のまま変わらない。
   // apart8: 手をほどいてから、また結ぶまで。そのあいだ、カーボは平らで 3 人連れ（flat8）、または〈脱離〉がひとり（solo8）。どちらを動かしているかは、物語の進み具合で決まる
   const in8 = () => !!(S && S.flags.ch8 && !S.flags.c8_boss);
+  // 第 9 章のあいだも、章のはじめに決まった 1 人（S.c9lv）のまま変わらない。4 人とも、手をつないでいる
+  const in9 = () => !!(S && S.flags.ch9 && !S.flags.c9_boss);
   const apart8 = () => in8() && !!S.flags.c8_cleave && !S.flags.c8_bond;
   const solo8 = () => { const f = S && S.flags; return apart8() && (!f.c8_out || !!(f.c8_tabi && !f.c8_urad) || !!(f.c8_kusa && !f.c8_hai) || !!(f.c8_hen && !f.c8_kane)); };
   const flat8 = () => apart8() && !solo8();
@@ -49,7 +51,7 @@
   const lender = () => ['oxy', 'azy', 'thio', 'iodo', 'phos', 'buto'].find(id => mates().includes(id));
   // いまの主人公の絵：ふだんのカーボ / 平らなカーボ / 〈脱離〉
   const heroLook = dir => solo8() ? ['mate8', { lv: comp(leaveId()), dir }] : [flat8() ? 'heroFlat' : 'hero', { colors: mates().length ? mates().map(id => comp(id).color) : null, dir }];
-  const leaveId = () => (in7() && S.c7lv) || (in8() && S.c8lv) || LEAVE_ORDER.find(x => S.party.includes(x));
+  const leaveId = () => (in7() && S.c7lv) || (in8() && S.c8lv) || (in9() && S.c9lv) || LEAVE_ORDER.find(x => S.party.includes(x));
   // 身軽：結ばない港の中では、〈脱離〉の技が 1 回多く使える（港が崩れると、元に戻る）
   const light7 = id => in7() && !!MAPS[S.map].harbor && !S.flags.c7_sb && id === leaveId();
   const snap = () => S ? [S.cfg, leaveId()] : [];
@@ -82,9 +84,10 @@
     for (const book of [s.notebook, s.used]) for (const id of Object.keys(book)) if (!ids.has(id)) delete book[id];
     // ボスに勝ったあと、クリア画面が出る前に閉じたセーブ：クリアの印がないと、次の章が始まらない
     if (s.flags.boss) s.flags.clear = true;
-    for (let n = 2; n <= 8; n++) if (s.flags[`c${n}_boss`]) s.flags[`clear${n}`] = true;
+    for (let n = 2; n <= 9; n++) if (s.flags[`c${n}_boss`]) s.flags[`clear${n}`] = true;
     if (s.flags.ch7 && !s.flags.c7_boss && !s.party.includes(s.c7lv)) s.c7lv = LEAVE_ORDER.find(x => s.party.includes(x));
     if (s.flags.ch8 && !s.flags.c8_boss && !s.party.includes(s.c8lv)) s.c8lv = LEAVE_ORDER.find(x => s.party.includes(x));
+    if (s.flags.ch9 && !s.flags.c9_boss && !s.party.includes(s.c9lv)) s.c9lv = LEAVE_ORDER.find(x => s.party.includes(x));
     fixDistrict(s);
     unstick(s);
     return s;
@@ -201,7 +204,7 @@
     Sound.bgm(musicFor());
   }
   function musicFor() {
-    if (UI.screen === 'battle') return UI.battle && ENEMIES[UI.battle.key].boss ? 'boss' : UI.battle && UI.battle.key === 'practice' ? 'town' : 'battle';
+    if (UI.screen === 'battle') return UI.battle && ENEMIES[UI.battle.key].quiet ? null : UI.battle && ENEMIES[UI.battle.key].boss ? 'boss' : UI.battle && UI.battle.key === 'practice' ? 'town' : 'battle';
     if (UI.screen === 'world') {
       if (night6()) return 'night';
       if (S.map === 'lab' && skyOf() === 'night') return 'night';
@@ -218,7 +221,7 @@
   // 第 6 章：研究所のベッドで休んでから、油倉でペルオと会うまでは夜
   const night6 = () => !!(S && MAPS[S.map] && MAPS[S.map].night6 && S.flags.c6_night && !S.flags.c6_peruo1);
   // 第 7 章のマップの空：night / dusk / dawn
-  const SKY = { night: 'rgba(10, 18, 52, 0.55)', dusk: 'rgba(120, 52, 40, 0.26)', dawn: 'rgba(38, 48, 96, 0.38)' };
+  const SKY = { night: 'rgba(10, 18, 52, 0.55)', dusk: 'rgba(120, 52, 40, 0.26)', dawn: 'rgba(38, 48, 96, 0.38)', hot: 'rgba(150, 48, 16, 0.2)' };
   const skyOf = () => resolve(map().sky, S.flags) || null;
   const win = (inner, cls = '') => `<section class="win ${cls}">${inner}</section>`;
   const muteLabel = () => (Sound.isMuted() ? T('♪ 音: OFF') : T('♪ 音: ON'));
@@ -227,7 +230,7 @@
   function vTitle() {
     const sv = loadSave();
     const fl = (sv && sv.flags) || {};
-    const star = fl.clear8 ? T('★ 第 8 章クリア　') : fl.clear7 && !fl.ch8 ? T('★ 新しい章（第 8 章）があります　') : fl.clear6 && !fl.ch7 ? T('★ 新しい章（第 7 章）があります　') : '';
+    const star = fl.clear9 ? T('★ 第 9 章クリア　') : fl.clear8 && !fl.ch9 ? T('★ 新しい章（第 9 章）があります　') : fl.clear8 ? T('★ 第 8 章クリア　') : fl.clear7 && !fl.ch8 ? T('★ 新しい章（第 8 章）があります　') : fl.clear6 && !fl.ch7 ? T('★ 新しい章（第 7 章）があります　') : '';
     const where = sv && MAPS[sv.map] ? `${star}${tr(MAPS[sv.map].name)}　Lv${sv.lv || 1}` : '';
     return `<div class="title-screen">
       <div class="lang-btns" role="group" aria-label="Language">${Object.entries(I18N.LANGS).map(([k, n]) =>
@@ -239,7 +242,7 @@
           <p class="logo-sub">${T('炭 素 の 勇 者')}</p>
         </div>
       </div>
-      <p class="title-chapter">${T('第 1〜8 章')}<br>${['求核の森', 'カルボニル港', '芳香族の王国', '鏡の回廊', '廃液街', '錆びる村', '結ばない港', '群れの谷'].map(n => `<span class="nowrap">${tr(n)}</span>`).join(T('・'))}</p>
+      <p class="title-chapter">${T('第 1〜9 章')}<br>${['求核の森', 'カルボニル港', '芳香族の王国', '鏡の回廊', '廃液街', '錆びる村', '結ばない港', '群れの谷', '窒素の抜ける坑道'].map(n => `<span class="nowrap">${tr(n)}</span>`).join(T('・'))}</p>
       <div class="title-menu">
         <button class="tbtn" data-act="newGame">${T('はじめから')}</button>
         ${sv ? `<button class="tbtn" data-act="continue">${T('つづきから')}<small>${esc(where)}</small></button>` : ''}
@@ -407,7 +410,7 @@
   }
 
   // ---- 開発者用：章を選んで始める（タイトルのロゴを 2 秒以内に 5 回タップ） ----
-  const DEV_CH = { 1: '第1章「求核の森」', 2: '第2章「カルボニル港」', 3: '第3章「芳香族の王国」', 4: '第4章「鏡の回廊」', 5: '第5章「廃液街」', 6: '第6章「錆びる村」', 7: '第7章「結ばない港」', 8: '第8章「群れの谷」', 9: '第 8 章クリアのあと' };
+  const DEV_CH = { 1: '第1章「求核の森」', 2: '第2章「カルボニル港」', 3: '第3章「芳香族の王国」', 4: '第4章「鏡の回廊」', 5: '第5章「廃液街」', 6: '第6章「錆びる村」', 7: '第7章「結ばない港」', 8: '第8章「群れの谷」', 9: '第9章「窒素の抜ける坑道」', 10: '第 9 章クリアのあと' };
   // 開発者メニューで選んだ結合相手（はじめは DevStart.party）
   const devParty = () => UI.dev.party || (UI.dev.party = [...DevStart.party]);
   // 技のレベルと研究費：決めていなければ（自動）、ふつうに遊んだときの値
@@ -415,7 +418,7 @@
   const DEV_MONEY_MAX = 999999;
   const devMoney = n => UI.dev.money ?? (n === 1 ? 0 : DevStart.money[n - 1]);
   const devNote = n => n === 1 ? T('はじめから') + (UI.dev.money == null ? '' : `　${T('研究費 {0}', yen(devMoney(1)))}`)
-    : `${n === 9 ? T('研究所から。Lv{0}', DevStart.lv[8]) : `Lv${DevStart.lv[n - 1]}`}　${T('研究費 {0}', yen(devMoney(n)))}`;
+    : `${n === 10 ? T('研究所から。Lv{0}', DevStart.lv[9]) : `Lv${DevStart.lv[n - 1]}`}　${T('研究費 {0}', yen(devMoney(n)))}`;
   function vDev() {
     const D = UI.dev, dp = devParty(), pick = (act, v, on, label) => `<button class="btn${on ? ' dev-on' : ''}" data-act="${act}" data-arg="${v}">${label}</button>`;
     return `<h2 class="screen-title">${T('開発者メニュー')}</h2>
@@ -433,7 +436,7 @@
         <span class="diff-name">${tr(t)}</span><span class="small dim" data-devnote="${n}">${devNote(+n)}</span></button>`).join('')}</div>
       <div class="center"><button class="btn" data-act="toTitle">${T('もどる')}</button></div>`;
   }
-  // 第 n 章のはじめ（n = 9 は第 8 章クリアのあと）の状態をつくる
+  // 第 n 章のはじめ（n = 10 は第 9 章クリアのあと）の状態をつくる
   function devState(n, diff, cfg) {
     const s = freshState(diff), done = n - 1;
     for (let c = 1; c <= done; c++) for (const f of DevStart.flags[c]) s.flags[f] = true;
@@ -446,7 +449,7 @@
     party.forEach(id => { s.skillLv[id] = 1; });
     for (let i = 0; i < s.lv - 1; i++) { const id = party[i % 4]; s.skillLv[id] = Math.min(SKILL_MAX, s.skillLv[id] + 1); }
     party.forEach(id => { if (devSk()[id]) s.skillLv[id] = devSk()[id]; });
-    s.ch = Math.min(8, n);
+    s.ch = Math.min(9, n);
     return s;
   }
 
@@ -499,14 +502,15 @@
   // いまの目的（どこへ行けばよいかを HUD に出す）
   const goalText = () => { const g = Maps.goalOf(S.flags, S.map); return g ? tr(g.t) : ''; };
   // 絵つきの説明があるところ（いかだ・谷の仕掛け）
-  const helpOn = () => raftOn() || !!v8key(), helpName = () => v8key() ? T('歩き方') : T('渡り方');
+  const vkey = () => v8key() || v9key(), hist = () => v9key() ? UI.hist9 : UI.hist8, two9 = () => (v9key() || '')[0] === 'a';
+  const helpOn = () => raftOn() || !!vkey(), helpName = () => vkey() ? T('歩き方') : T('渡り方');
   function vWorld() {
     const gt = goalText();
     return `<div class="world">
       <div class="hud">
         <span><b class="mapname">${mapTitle()}</b></span>
         <span class="hp-box">${hudStatus()}</span>
-        <span class="hud-btns"><span class="money">${T('研究費 {0}', yen(S.money))}</span>${muteBtn()}<button class="btn small-btn undo-btn" data-act="undo8"${v8key() ? '' : ' hidden'}>${T('1 手もどす')}</button><button class="btn small-btn glow raft-btn" data-act="raftHelp"${helpOn() ? '' : ' hidden'}>${helpName()}</button><button class="btn small-btn" data-act="log">${T('ログ')}</button><button class="btn small-btn" data-act="menu">${T('メニュー')}</button></span>
+        <span class="hud-btns"><span class="money">${T('研究費 {0}', yen(S.money))}</span>${muteBtn()}<button class="btn small-btn undo-btn" data-act="undo8"${vkey() ? '' : ' hidden'}>${T('1 手もどす')}</button><button class="btn small-btn swap-btn" data-act="swap9"${two9() ? '' : ' hidden'}>${T('交代')}</button><button class="btn small-btn glow raft-btn" data-act="raftHelp"${helpOn() ? '' : ' hidden'}>${helpName()}</button><button class="btn small-btn" data-act="log">${T('ログ')}</button><button class="btn small-btn" data-act="menu">${T('メニュー')}</button></span>
         <span class="goal"${gt ? '' : ' hidden'}><b>${T('目的')}</b><span class="goal-t">${esc(gt)}</span></span>
       </div>
       <div class="stage">
@@ -520,6 +524,7 @@
           <button class="pd right" data-dir="right" aria-label="${T('右')}">▶</button>
           <button class="pd down" data-dir="down" aria-label="${T('下')}">▼</button>
         </div>
+        <button class="pd sbtn" data-key="c"${two9() ? '' : ' hidden'}>${T('交代')}</button>
         <button class="pd abtn" data-key="a">${T('話す<br>調べる')}</button>
       </div>
       <p class="keys small dim">${T('矢印キー / WASD: 移動　Z・Enter・Space: 話す・調べる・送る　X・Esc: メニュー　L: 会話ログ')}</p>
@@ -532,7 +537,7 @@
     if (!ov) return;
     stopTyping();
     if (UI.log) { ov.innerHTML = vLog(); const el = document.getElementById('log'); if (el) el.scrollTop = el.scrollHeight; return; }
-    if (UI.help) { if (v8key()) { ov.innerHTML = vHelp8(); drawHelp8(); } else { ov.innerHTML = vRaftHelp(); drawRaftHelp(); } return; }
+    if (UI.help) { if (v9key()) { ov.innerHTML = vHelp9(); drawHelp9(); } else if (v8key()) { ov.innerHTML = vHelp8(); drawHelp8(); } else { ov.innerHTML = vRaftHelp(); drawRaftHelp(); } return; }
     if (UI.menu) { ov.innerHTML = vMenu(); return; }
     if (UI.shop) { ov.innerHTML = vShop(); return; }
     if (UI.choice) {
@@ -619,7 +624,7 @@
     if (w && w.startsWith('@')) {
       // 仲間の台詞は順番に割り振る。ただし無口なブトキ（いつも「……」）には割り振らない
       // 第 7 章では、〈脱離〉は自分の台詞だけを話す
-      const talkers = S.party.filter(id => id !== 'buto' && !((in7() || in8()) && id === leaveId()));
+      const talkers = S.party.filter(id => id !== 'buto' && !((in7() || in8() || in9()) && id === leaveId()));
       const id = w === '@e' ? lender() : talkers.length ? talkers[(+w.slice(1)) % talkers.length] : null;
       w = id ? comp(id).name : '仲間';
       if (id) face = { comp: id };
@@ -694,7 +699,7 @@
         ${slopeOn() ? `<button class="btn" data-act="slopeRestart">${T('木箱を坂の上に戻す（入口から）')}</button>` : ''}
         ${raftOn() ? `<button class="btn" data-act="raftHelp">${T('いかだの渡り方を見る')}</button><button class="btn" data-act="raftRestart">${T('いかだを、はじめの形に戻す（手前の岸から）')}</button>` : ''}
         ${S.map === 'ura' && !S.flags.c7_zdoor ? `<button class="btn" data-act="lampRestart">${T('はじめからやり直す（扉も閉じる）')}</button>` : ''}
-        ${v8key() ? `<button class="btn" data-act="raftHelp">${T('歩き方を見る')}</button><button class="btn" data-act="restart8">${T('はじめからやり直す（入口から）')}</button>` : ''}
+        ${vkey() ? `<button class="btn" data-act="raftHelp">${T('歩き方を見る')}</button><button class="btn" data-act="restart8">${T('はじめからやり直す（入口から）')}</button>` : ''}
         ${apart8() ? '' : `<button class="btn" data-act="openSwap">${T('仲間を付け替える（{0} 人）', S.owned.length)}</button>`}
         <button class="btn" data-act="openNote">${T('復習ノート（{0}）', nb)}</button>
         <button class="btn" data-act="saveNow">${T('セーブ')}</button>
@@ -823,7 +828,8 @@
     const rb = document.querySelector('.hud .raft-btn');
     if (rb) { rb.hidden = !helpOn(); rb.textContent = helpName(); }
     const ub = document.querySelector('.hud .undo-btn');
-    if (ub) { ub.hidden = !v8key(); ub.disabled = !(UI.hist8 && UI.hist8.length); }
+    if (ub) { ub.hidden = !vkey(); ub.disabled = !(hist() && hist().length); }
+    document.querySelectorAll('.swap-btn, .sbtn').forEach(b => { b.hidden = !two9(); });
     const gl = document.querySelector('.hud .goal');
     if (gl) { const gt = goalText(); gl.hidden = !gt; gl.querySelector('.goal-t').textContent = gt; }
   }
@@ -1064,7 +1070,9 @@
   const cation7 = f => !!(f.c7_go && !f.c7_boat) || !!(f.c7_in && !f.c7_magic);
   // 第 8 章：山道と夜の谷ではグリニャとボーカ。灯は、〈脱離〉のそばに黄色いナトリウム、カーボのうしろにアンチモンの一族。仕掛けの中では、線が見えにくいので出さない
   const pals8 = f => v8key() ? [] : solo8() ? ['naLamp'] : flat8() && f.c8_out ? [...(f.c8_yama && !f.c8_tabi ? ['grignard', 'boka'] : f.c8_kane && !f.c8_wa ? ['boka', 'grignard'] : f.c8_naka && !f.c8_kuruma ? ['boka'] : []), 'sbLamp'] : [];
-  const pals = () => in8() ? pals8(S.flags) : S.flags.ch6 && !S.flags.c6_boss ? ['tempo', 'toko'].filter(id => S.flags['c6_' + id]) : in7() && cation7(S.flags) ? ['cation'] : [];
+  // 第 9 章：ボーカが、ずっとついてくる。仕掛けの中と、カーボがジアゾのとなりに座るあいだは、出さない
+  const pals9 = f => f.c9_go && !f.c9_kura && !v9key() && !(f.c9_karui && !f.c9_sayo) ? ['boka'] : [];
+  const pals = () => in9() ? pals9(S.flags) : in8() ? pals8(S.flags) : S.flags.ch6 && !S.flags.c6_boss ? ['tempo', 'toko'].filter(id => S.flags['c6_' + id]) : in7() && cation7(S.flags) ? ['cation'] : [];
   const standAt = () => chainOn() ? chainArea().stand : S.map === 'slope' && S.flags.c6_peruo1 && !S.flags.c6_boxes ? map().stand : null;
   function palEvents() {
     const st = standAt();
@@ -1706,6 +1714,211 @@
     message(T('（石を、風穴へ押しこんだ。……はまった。{0} つ目）', n), n < 3 ? null : () => playScene('c8_yon'));
   }
 
+  // ---- 第 9 章：坑道の仕掛け（決まりと配置は mine.js。a: ふたつの灯 / b: つなぐ列） ----
+  const { LAMP: TWO, LINE: ROW } = Mine, MARK9 = Mine.DRAW.MARK;
+  const v9key = () => (S && MAPS[S.map] && MAPS[S.map].v9 && MAPS[S.map].v9(S.flags)) || null;
+  // 灯: s = { p: [カーボ, ボーカ], l: 灯, d: 戸, who: 動かしている人, f: 向き, ck: ふたりとも灯がついていた、さいごの状態 } / 列: s = { path }
+  function v9() {
+    const key = v9key();
+    if (!key) return null;
+    const two = key[0] === 'a', L = two ? Mine.LAMPS[key] : Mine.LINES[key], W = L.grid[0].length;
+    const at = s => two ? s.p[s.who] : s.path[s.path.length - 1];
+    const v = { key, two, L, W, at, get s() { return S.c9v[key]; }, set s(n) { S.c9v[key] = n; const p = at(n); S.x = p % W; S.y = p / W | 0; } };
+    S.c9v = S.c9v || {};
+    if (UI.v9k !== key) { UI.v9k = key; UI.hist9 = []; UI.anim9 = null; }
+    if (!v.s || at(v.s) !== S.y * W + S.x) { v.s = init9(v); UI.hist9 = []; }
+    return v;
+  }
+  const snap9 = s => ({ p: [...s.p], l: [...s.l], d: s.d });
+  function init9(v) { if (!v.two) return { path: ROW.init(v.L) }; const s = TWO.init(v.L); return { ...s, who: 0, f: [0, 0], ck: snap9(s) }; }
+  const keep9 = v => { UI.hist9.push({ s: JSON.stringify(v.s), dir: S.dir }); if (UI.hist9.length > 600) UI.hist9.shift(); };
+  function undo9() {
+    if (!v9() || busy() || !settle()) return;
+    const v = v9(), h = v && UI.hist9.pop();
+    if (!v) return;
+    if (!h) return flash(T('これより前には、もどせない'), 'bad');
+    v.s = JSON.parse(h.s); S.dir = h.dir; UI.anim9 = null; UI.held = null;
+    save(); refreshHud(); Sound.se('blip');
+  }
+  function restart9() {
+    const v = v9();
+    if (!v) return;
+    v.s = init9(v);
+    Object.assign(UI, { hist9: [], anim9: null, move: null, held: null }); S.dir = 'up';
+    save(); render(); message('（はじめから、やり直した）');
+  }
+  const NAME9 = i => tr(i ? 'ボーカ' : 'カーボ');
+  const slide9 = o => { UI.move = { fx: S.x, fy: S.y, t0: performance.now() }; UI.anim9 = { t0: UI.move.t0, ...o }; };
+  function win9(v) {
+    UI.held = null; UI.move = null; UI.anim9 = null; UI.hist9 = [];
+    if (v.key === 'a2') flash('ふたりとも、奥へ着いた');
+    playScene({ a1: 'c9_a1', a2: 'c9_a2', a3: 'c9_a3', b1: 'c9_b1', b2: 'c9_b2' }[v.key]);
+  }
+  function move9(v, dir) {
+    S.dir = dir;
+    const d = DIR4.indexOf(dir), s = v.s;
+    if (!v.two) return lineMove(v, d);
+    s.f[s.who] = d;
+    const r = TWO.step(v.L, s, s.who, d);
+    if (!r) {
+      const e = TWO.prep(v.L), k = e.col[s.p[s.who] + e.D[d]];
+      if (k >= 0) { UI.held = null; flash(T('{0}の戸が閉まっている。「戸を動かす」で、同じ印の戸がいっせいに動く', MARK9[k]), 'bad'); }
+      return;
+    }
+    keep9(v); slide9(); after9(v, r);
+  }
+  // 1 歩あるいたあと・戸を動かしたあと（turned: 動かした戸の印）
+  function after9(v, r, turned) {
+    const s0 = v.s, w0 = TWO.wind(v.L, s0.d), me = s0.who, j = 1 - me;
+    v.s = { ...s0, ...r.s };
+    const s = v.s, w = TWO.wind(v.L, s.d);
+    refreshHud();
+    if (r.out) {
+      const i = s.l[0] <= 0 ? 0 : 1;
+      UI.held = null; UI.move = null; Sound.se('ng');
+      return message([T('（{0}の灯が、消えた）', NAME9(i)), i === me ? '（走って、風の来る所まで戻る）' : say(NAME9(me), T('{0}！', NAME9(i))) + tr('（あわてて引き返す）'), '（ふたりとも、灯がついていた所まで戻った）'],
+        () => { v.s = { ...v.s, ...snap9(s0.ck) }; S.dir = DIR4[v.s.f[me]]; save(); });
+    }
+    if (TWO.safe(v.L, s)) s.ck = snap9(s);
+    if (TWO.won(v.L, s)) return win9(v);
+    if (turned != null) {
+      Sound.se('hit'); save();
+      return flash(w0[s.p[j]] && !w[s.p[j]] ? say(NAME9(j), tr('……こっちの風、止まった')) : !w0[s.p[j]] && w[s.p[j]] ? say(NAME9(j), tr('あ。風、来た')) : T('{0}の戸が、いっせいに動いた', MARK9[turned]), w0[s.p[j]] && !w[s.p[j]] ? 'bad' : 'good');
+    }
+    if (!w[s.p[j]] && s.l[j] <= 2 && s.l[j] < s0.l[j]) { UI.held = null; return flash(say(NAME9(j), T('灯が、小さくなってる。……あと {0} 歩で消える', s.l[j])), 'bad'); }
+    if (!w[s.p[me]] && s.l[me] <= 2) { UI.held = null; flash(T('手もとの灯が、小さくなってきた。あと {0} 歩', s.l[me]), 'bad'); }
+  }
+  // 向いているほうの戸を先に。なければ、となりの戸
+  const door9 = v => { const s = v.s, f = s.f[s.who]; for (const d of [f, 0, 1, 2, 3]) { const r = TWO.turn(v.L, s, s.who, d); if (r) return { d, r }; } return null; };
+  // 「話す・調べる」。灯の仕掛けの中では「戸を動かす」
+  function act9(v) {
+    if (!v.two) return true;
+    const t = door9(v);
+    if (!t) { flash('そばに、戸がない', 'bad'); return true; }
+    if (t.r.busy) { flash('同じ印の戸口に、人がいる。いまは動かせない', 'bad'); return true; }
+    keep9(v); v.s.f[v.s.who] = t.d; S.dir = DIR4[t.d]; UI.held = null; after9(v, t.r, t.r.k);
+    return true;
+  }
+  function swap9() {
+    if (!v9() || busy() || !settle()) return;
+    const v = v9();
+    if (!v || !v.two) return;
+    keep9(v); const s = v.s; s.f[s.who] = DIR4.indexOf(S.dir); s.who = 1 - s.who; v.s = s; S.dir = DIR4[s.f[s.who]];
+    UI.held = null; UI.anim9 = null; save(); refreshHud(); Sound.se('blip'); flash(T('{0}を動かす', NAME9(s.who)));
+  }
+  function lineMove(v, d) {
+    const p = v.s.path, r = ROW.step(v.L, p, d);
+    if (r.s) { keep9(v); slide9({ back: r.res === 'back' }); v.s = { path: [...r.s] }; refreshHud(); }
+    if (r.res === 'win') return win9(v);
+    if (['cross', 'far', 'few'].includes(r.res)) {
+      UI.held = null;
+      return flash(r.res === 'cross' ? T('つないだ手の列が、道をふさいでいる。またぐことはできない') : r.res === 'far' ? T('手が、いっぱいにのびている。これ以上はなれると、ほどけてしまう') : T('まだ、つながっていない人が {0} 人いる。みんなで引かないと、戸は動かない', r.left), 'bad');
+    }
+    if (r.res !== 'join' && r.res !== 'mig') return;
+    UI.held = null; Sound.se('blip'); save();
+    const left = ROW.info(v.L, v.s.path).left;
+    flash(!left ? T('これで、全員だ。戸まで行こう') : r.res === 'mig' ? T('となりの人が、ひとつ隣へ移ってきた。手は、一度も放していない') : T('手を、にぎった。あと {0} 人', left));
+  }
+  const label9 = () => { const v = v9(); return v && v.two && !busy() && door9(v) ? '戸を<br>動かす' : ''; };
+  // 仕掛けの床（人の下）。終わったあとの道にも、戸と縦穴を描く
+  function drawV9(camX, camY) {
+    const m = map(), v = m.v9 ? v9() : null, L = v ? v.L : m.v9L && Mine.LAMPS[m.v9L];
+    if (!L) return;
+    const t = UI.move && UI.anim9 && UI.anim9.t0 === UI.move.t0 ? Math.min(1, (performance.now() - UI.move.t0) / STEP_MS) : 1, D = Mine.DRAW;
+    ctx.save(); ctx.translate(Math.round(-camX * TILE), Math.round(-camY * TILE));
+    if (!v) D.lampFloor(ctx, L, { d: 0 }, { prop: true, t: tr });
+    else if (!v.two) D.line(ctx, L, v.s.path, { t: tr, at: heroPos(), k: t, back: t < 1 && UI.anim9.back });
+    else {
+      const j = 1 - v.s.who, at = at9(v), [id, o] = look9(j, DIR4[v.s.f[j]]);
+      D.lampFloor(ctx, L, v.s, { t: tr }); D.glow(ctx, L, v.s, at);
+      Sprites.drawChar(ctx, id, at[j][0] * TILE, at[j][1] * TILE, TILE, o);
+    }
+    ctx.restore();
+  }
+  // ふたりの場所（動いている途中も）。同じマスにいるときは、待っているほうを少し横へずらす
+  const at9 = v => { const h = heroPos(), W = v.W, p = v.s.p, me = v.s.who; return [0, 1].map(i => i === me ? h : [p[i] % W + (p[0] === p[1] ? 0.34 : 0), p[i] / W | 0]); };
+  const look9 = (i, dir) => [i ? 'boka' : 'hero', { colors: mates().map(id => comp(id).color), dir }];
+  // 灯と、頭の上の数字（人の上）
+  function drawTop9(camX, camY) {
+    const v = v9();
+    if (!v) return;
+    const D = Mine.DRAW, h = heroPos();
+    ctx.save(); ctx.translate(Math.round(-camX * TILE), Math.round(-camY * TILE));
+    if (v.two) D.lamps(ctx, v.L, v.s, at9(v), v.s.who);
+    else D.count(ctx, h[0], h[1], v.L.R - ROW.info(v.L, v.s.path).gap);
+    ctx.restore();
+  }
+  // 縦穴の戸の輪：決定ボタンで 7 回まわす。閉めるときは 3 回目できしみ、5 回目で風の音が細くなる。あけるときは、はじめの 2 回は動かない
+  const WHEEL9 = 7, wheelAt = () => { const [dx, dy] = DIRS[S.dir], ev = eventAt(S.x + dx, S.y + dy, 'bump'); return ev && ev.wheel ? ev : null; };
+  function wheel9() {
+    const shut = !S.flags.c9_shime, n = S.c9w = (S.c9w || 0) + 1;
+    UI.held = null;
+    if (n >= WHEEL9) { S.c9w = 0; return playScene(shut ? 'c9_shime' : 'c9_ake'); }
+    const stuck = !shut && n <= 2;
+    Sound.se(stuck ? 'ng' : 'hit');
+    flash(shut ? (n === 3 ? '（きしむ音がする）' : n === 5 ? '（風の音が、細くなる）' : '（重い輪が、少し回った）') : stuck ? '（動かない）' : n === 3 ? '（うしろの手が、ぐっと強くなる。きしむ音）' : '（輪が、少しずつ、反対へ回る）', stuck ? 'bad' : 'good');
+  }
+  function drawWheel9(camX, camY) {
+    const ev = !busy() && S.map === 'tateana' && activeEvents().find(e => e.wheel);
+    if (!ev || !S.c9w) return;
+    const x = (ev.x - camX + 0.5) * TILE, y = (ev.y - camY) * TILE - 26;   // 目的の矢印の上
+    for (let i = 0; i < WHEEL9; i++) { ctx.beginPath(); ctx.arc(x + (i - 3) * 8, y, 3, 0, 7); ctx.fillStyle = i < S.c9w ? '#ffd75e' : '#2a2f3c'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  }
+  // 絵のついた「歩き方」。ほんものと同じ決まり・同じ絵で描く
+  const FIG9 = v => {
+    const G = (...grid) => ({ grid, K: 6, R: 4, mig: [] }), c = (x, y) => y * 5 + x;
+    if (v.two) {
+      const A = G('S..aO', '.###.', '..A..'), B = G('S...O', '#.###', '#...#');
+      return [
+        [G('#####', 'S...O', '#####'), { p: [c(1, 1), c(2, 1)], l: [6, 6], d: 0 }, 0, '', '風は、入口から縦穴まで、通りぬけられる道だけに流れる（白い矢印）。風の所では、灯は減らない。入口と「奥へ」には、いつも風がある。'],
+        [B, { p: [c(2, 2), c(2, 0)], l: [3, 6], d: 0 }, 0, '', '行き止まりには、風が来ない。風のない所では、どちらかが 1 歩あるくたびに、灯が 1 ずつ減る。頭の上の数字が、残りの歩数。'],
+        [A, { p: [c(2, 0), c(1, 0)], l: [6, 6], d: 0 }, 0, '', '同じ印の戸は、いっせいに動く。あいている戸は閉まり、閉まっている戸はあく。そばに立って「戸を動かす」。'],
+        [A, { p: [c(1, 2), c(2, 0)], l: [6, 5], d: 1 }, 0, '', '戸を動かすと、風の道が変わる。上の道にいた相手の風は、止まってしまう。'],
+        [B, { p: [c(3, 2), c(2, 0)], l: [1, 6], d: 0 }, 0, '×', 'どちらかの灯が 0 になると、ふたりとも、灯がついていた所まで戻る。ふたりとも「奥へ」着けば完成。'],
+      ].map(([L, s, who, mk, cap]) => ({ two: true, L, s, who, mk, cap }));
+    }
+    const M = { ...G('.....', 'S..o.', '...M.'), mig: [[[3, 2], [3, 1]]] };
+    return [
+      [G('.....', 'S.P..', '.....'), [[0, 1], [1, 1], [2, 1], [3, 1]], 1, '', '座っている人のいる所を通ると、手をつなぐ。歩いた道に、手の列が残る。'],
+      [G('.PP..', 'S..P.', '.....'), [[0, 1], [0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [2, 1]], 3, '×', '手の列は、またげない。どの順番で回るかを考える。来た道を戻れば、列もほどける。'],
+      [G('.....', 'S...P', '.....'), [[0, 1], [1, 1], [2, 1], [3, 1]], 1, '', '手をのばせるのは、人から人まで 4 歩。頭の上の数字が、あと何歩か。戸までも 4 歩。'],
+      ...(v.L.mig.length ? [[M, [[0, 1], [1, 1]], 1, '', '点線の席は、二人組が抜けた所。となりの人は、この席へひとつ移ってこられる。'],
+        [M, [[0, 1], [1, 1], [2, 1], [3, 1]], 1, '', '席のほうに立つと、その人が移ってきて、手がつながる。もとの場所のほうへ行って、つないでもいい。どちらか片方だけ。']] : []),
+    ].map(([L, p, d, mk, cap]) => ({ L, s: p.map(q => c(...q)), d, mk, cap }));
+  };
+  function vHelp9() {
+    const v = v9();
+    return `<div class="menu win log-win">
+      <h3>${v.two ? T('ふたつの灯') : T('つなぐ列')}</h3>
+      <div class="log raft-help" id="log">
+        <p>${v.two ? T('カーボとボーカが、灯を 1 つずつ持っている。「交代」（C キー）で動かす人を替えながら、ふたりとも「奥へ」着けば完成。') : T('座りこんだ人の手を順番に取って、全員を 1 本の列にする。そのまま、車輪のついた「戸」まで行けば完成。')}</p>
+        ${FIG9(v).map((F, i) => `<div class="val-fig"><figure><canvas data-fig9="${i}" width="160" height="96" aria-hidden="true"></canvas><figcaption>${esc(tr(F.cap))}</figcaption></figure></div>`).join('')}
+        <h4>${T('こまったとき')}</h4>
+        <ul><li>${T('上の「1 手もどす」（U キー）で、何手でも戻せる。')}</li><li>${T('メニューから、はじめからやり直せる。')}</li></ul>
+      </div>
+      <div class="center"><button class="btn" data-act="raftHelp">${T('とじる')}</button></div>
+    </div>`;
+  }
+  function drawHelp9() {
+    const F9 = FIG9(v9()), D = Mine.DRAW;
+    document.querySelectorAll('canvas[data-fig9]').forEach(cv9 => {
+      const F = F9[+cv9.dataset.fig9], g = cv9.getContext('2d'), L = F.L, P = c => [c % 5, c / 5 | 0];
+      g.imageSmoothingEnabled = false;
+      L.grid.forEach((r, y) => [...r].forEach((ch, x) => Sprites.drawTile(g, ch === '#' ? '掘' : '坑', x * TILE, y * TILE, TILE, x, y, (dx, dy) => (L.grid[y + dy] && L.grid[y + dy][x + dx] || '#') === '#' ? '掘' : '坑')));
+      if (F.two) {
+        D.lampFloor(g, L, F.s, { t: tr }); D.glow(g, L, F.s, F.s.p.map(P));
+        F.s.p.forEach((c, i) => { const [x, y] = P(c), [id, o] = look9(i, 'right'); Sprites.drawChar(g, id, x * TILE, y * TILE, TILE, o); });
+        D.lamps(g, L, F.s, F.s.p.map(P), F.who);
+      } else {
+        g.fillStyle = SKY.night; g.fillRect(0, 0, 160, 96);
+        D.line(g, L, F.s, { t: tr, k: 1 });
+        const [x, y] = P(F.s[F.s.length - 1]), [id, o] = look9(0, DIR4[F.d]);
+        Sprites.drawChar(g, id, x * TILE, y * TILE, TILE, o); D.count(g, x, y, L.R - ROW.info(L, F.s).gap);
+      }
+      if (F.mk) D.txt(g, F.mk, 4.5 * TILE, (F.two ? 1.5 : 2.5) * TILE, '#ff9a8a', 24);
+    });
+  }
+
   function mapCanvas() {
     // openTile: 通れるようになった門を、開いた絵に差し替える
     const open = m0 => Object.keys(m0.openTile || {}).map(c => passableTile(c) ? 1 : 0).join('');
@@ -1797,6 +2010,7 @@
     if (raftOn()) drawRaft(camX, camY);
     if (S.map === LAMP.map) drawLamp(camX, camY);
     drawV8(camX, camY);
+    drawV9(camX, camY);
     // 第 3 章：柱の光が消えるほど、外の景色が暗く沈む
     if (m.dim && !S.flags.c3_boss) {
       const dark = 6 - Maps.pillarsLit(S.flags);
@@ -1839,12 +2053,13 @@
     drawChain(camX, camY);
     if (S.map === 'slope') drawSlope(camX, camY);
     // 木箱の前では、ボタンの文字を「つかむ／はなす」に替える
-    const ab = document.querySelector('.abtn'), al = v8key() ? label8() : busy() || !frontCrate() ? '' : grabbed() ? 'はなす' : 'つかむ';
+    const ab = document.querySelector('.abtn'), al = v9key() ? label9() : v8key() ? label8() : !busy() && wheelAt() ? '輪を<br>回す' : busy() || !frontCrate() ? '' : grabbed() ? 'はなす' : 'つかむ';
     if (ab && (ab.dataset.label || '') !== al) { ab.dataset.label = al; ab.innerHTML = T(al || '話す<br>調べる'); }
     drawPals(camX, camY, colors);
     drawLantern(camX, camY);
-    const [look, lookO] = heroLook(S.dir);
+    const [look, lookO] = two9() ? look9(v9().s.who, S.dir) : heroLook(S.dir);
     Sprites.drawChar(ctx, look, (hx - camX) * TILE, (hy - camY) * TILE + (onRaft(hx) ? sway() : 0), TILE, lookO);
+    drawTop9(camX, camY); drawWheel9(camX, camY);
     drawGoalMarks(camX, camY);
     // 分液区：いまどちらの層にいるかを、左上に出す
     if (m.layer) {
@@ -1893,6 +2108,8 @@
   function tryMove(dir) {
     const v = v8();
     if (v) return move8(v, dir);
+    const m9 = v9();
+    if (m9) return move9(m9, dir);
     // 木箱をつかんでいるとき：うしろへは引く。前へは押す。横へ動くと、はなす
     const gr = grabbed();
     if (gr && DIRS[dir][0] === -DIRS[S.dir][0] && DIRS[dir][1] === -DIRS[S.dir][1]) return pullCrate(gr, ...DIRS[dir]);
@@ -1912,6 +2129,7 @@
       checkLocks();
       return;
     }
+    if (ev && ev.wheel) { UI.held = null; return; }   // 輪は、決定ボタンでだけ回る
     if (ev) { UI.held = null; return trigger(ev); }
     const cr = crateAt(nx, ny);
     // 横から木箱のほうへ進むと、まずそちらを向く（向きを変えるつもりで、日なたへ押してしまわないように）
@@ -1970,6 +2188,8 @@
     if (ev) return trigger(ev);
     const v = v8();
     if (v && act8(v)) return;
+    const m9 = v9();
+    if (m9) return act9(m9);
     const cr = crateAt(fx, fy);
     if (cr) return toggleGrab(cr);
     if (raftOn() && (RAFT.tile(raft().R, raft().s, S.x, S.y).walk || S.x === RAFTS[S.map].l)) return raftAct();
@@ -1979,6 +2199,7 @@
         S.hp = S.maxHp; save(); refreshHud(); Sound.se('heal');
         if (S.flags.c6_kuramae && !S.flags.c6_night) return playScene('c6_night', () => render());
         if (S.flags.c8_flat && !S.flags.c8_san) return playScene('c8_san', () => render());
+        if (S.map === 'yado9' && S.flags.c9_yak && !S.flags.c9_yoru) return playScene('c9_yoru', () => render());
         return message(ins.lines || ['ベッドで仮眠をとった。', 'HP が全回復した。（セーブしました）']);
       }
       return message(ins);
@@ -1994,6 +2215,7 @@
     if (ev.ladder) return askLadder();
     if (ev.tap) return playScene('c5_tap');
     if (ev.lamp) return lampAct(ev);
+    if (ev.wheel) return wheel9();
     if (ev.plug !== undefined) return plug8(ev.plug);
     if (ev.once) S.flags[ev.once] = true;
     if (ev.scene) return playScene(resolve(ev.scene, S.flags));
@@ -2099,6 +2321,7 @@
     };
     if (fromNote) UI.battle.lines = [say(tr(E.name), tr(E.start)), T('ノートの問題 {0} 問に挑戦する。', queue.length)];
     else if (E.note) UI.battle.lines.push(tr(E.note));
+    if (E.intro) UI.battle.lines = E.intro.map(l => tr(l));
     if (E.tokoShield && !fromNote) UI.battle.toko = E.tokoShield;
     else if (E.queue) UI.battle.lines = [tr(E.start)];
     // エノラスとアキラルの戦い：カーボではなく 2 人の HP で受ける（0 にはならない）
@@ -2165,6 +2388,16 @@
       const cs = S.chStats[E.ch || 1] || (S.chStats[E.ch || 1] = { c: 0, t: 0 }); cs.t++; if (ok) cs.c++;
       const tp = S.topics[q.topic] || (S.topics[q.topic] = { c: 0, t: 0 });
       tp.t++; if (ok) tp.c++;
+    }
+    // ジアゾの後半：戦いではない。1 問ごとに時間が減り、正解すると少しのびて、次の言葉が聞ける
+    if (E.last) {
+      if (ok) { if (counts) S.stats.correct++; B.right = (B.right || 0) + 1; talk.push(...E.last[B.right - 1].split('\n')); if (S.notebook[q.id]) { delete S.notebook[q.id]; lines.push(T('復習ノートの問題を克服した！')); } }
+      else if (counts) { S.notebook[q.id] = (S.notebook[q.id] || 0) + 1; lines.push(T('この問題を復習ノートに書きとめた。')); }
+      B.hp = Math.max(0, B.hp - E.step + (ok ? E.plus : 0));
+      lines.unshift(ok ? T('正解！ もう少しだけ、話せる。') : (choice < 0 ? T('時間切れ。') : T('不正解。')) + T('（時間だけが、過ぎていく）'));
+      Sound.se(ok ? 'ok' : 'blip');
+      Object.assign(B, { result: { ok, choice, lines }, talk, pending, state: 'result' });
+      return render();
     }
     // アキラルの鏡面の結界のあいだは、カーボの R/S の特性が効かない
     const trait = !(E.barrier && B.phase < 1) && !apart8();
@@ -2252,7 +2485,9 @@
     if (B.state === 'result') {
       if (S.hp <= 0) { B.state = 'lose'; Sound.se('lose'); return render(); }
       const practiceDone = B.queue && !B.queue.length;
-      if (B.hp <= 0 || practiceDone) return winBattle();
+      // until: HP がその割合まで減ったら終わる / last: 最後の言葉を聞いてから終わる
+      if (E.until && B.hp <= B.maxHp * E.until) return winBattle();
+      if ((B.hp <= 0 || practiceDone) && !(E.last && B.talk.length)) return winBattle();
       // 形態変化などのセリフがあれば、次の問題の前に、問題と同じ場所に出す
       if (B.talk && B.talk.length) {
         // 長い会話は「---」の行でページに分けて、1 ページずつ出す
@@ -2266,16 +2501,16 @@
     }
     if (B.state === 'talk') {
       if (B.talkPages && B.talkPages.length) { B.talk = B.talkPages.shift(); return render(); }
-      B.talk = null; return nextQuestion();
+      B.talk = null; return E.last && (B.hp <= 0 || B.right >= E.last.length) ? winBattle() : nextQuestion();
     }
     if (B.state === 'win') return B.levels > 0 ? (B.state = 'levelup', render()) : endBattle(true);
     if (B.state === 'levelup') return; // 技を選ぶまで進まない
     if (B.state === 'lose') return endBattle(false);
-    void E;
   }
 
   function winBattle() {
     const B = UI.battle, E = ENEMIES[B.key];
+    if (E.last) return endBattle(true);
     B.state = 'win';
     B.lines = E.winLines ? E.winLines.map(trLine) : [say(tr(B.name), tr(E.win))];
     if (!B.random && !B.fromNote) { if (E.winLines) E.winLines.forEach(logRaw); else logPush({ w: B.name, t: E.win }); }
@@ -2437,7 +2672,7 @@
       body = win(`<div class="talk">${rows}</div><div class="center"><button class="btn big" data-act="bNext">${T('つぎへ')}</button></div>`, 'qwin talkwin');
     } else if (B.state === 'intro' || B.state === 'win' || B.state === 'lose') {
       const lines = B.state === 'lose' ? [solo8() ? T('{0}は力尽きた……', heroName()) : T('カーボは力尽きた……')] : B.lines;
-      body = win(`${lines.map(l => `<p>${esc(l)}</p>`).join('')}<div class="center"><button class="btn big" data-act="bNext">${B.state === 'intro' ? (E.practice ? T('はじめる') : T('たたかう')) : T('つぎへ')}</button>
+      body = win(`${lines.map(l => `<p>${esc(l)}</p>`).join('')}<div class="center"><button class="btn big" data-act="bNext">${B.state === 'intro' ? (E.practice || E.last ? T('はじめる') : T('たたかう')) : T('つぎへ')}</button>
         ${B.state === 'intro' && B.random ? `<button class="btn" data-act="run">${T('にげる')}</button>` : ''}</div>`, 'msg');
     } else if (B.state === 'levelup') {
       const opts = team().map((id, k) => {
@@ -2469,7 +2704,7 @@
           return `<button class="skill item" data-act="item" data-arg="${id}" ${full ? 'disabled' : ''}>
             <span class="sk-name">${tr(ITEMS[id].name)} ×${S.items[id]}${full ? `<span class="sk-used">${T('HP 満タン')}</span>` : ''}</span>
             <span class="sk-desc">${esc(tr(ITEMS[id].desc))}</span></button>`; }).join('');
-        const flags = [B.power ? T('背面攻撃 準備中') : '', B.guard ? T('立体障害で守っている') : '', B.dr ? T('被ダメージ −{0}', B.dr) : '', B.stink ? T('悪臭で敵がひるんでいる（−{0}）', B.stink) : '', B.retry ? T('保護基で守っている（1 回答え直せる）') : '', B.drain ? T('連鎖：正解するたびに HP +{0}', B.drain) : '',
+        const flags = E.last ? '' : [B.power ? T('背面攻撃 準備中') : '', B.guard ? T('立体障害で守っている') : '', B.dr ? T('被ダメージ −{0}', B.dr) : '', B.stink ? T('悪臭で敵がひるんでいる（−{0}）', B.stink) : '', B.retry ? T('保護基で守っている（1 回答え直せる）') : '', B.drain ? T('連鎖：正解するたびに HP +{0}', B.drain) : '',
           E.barrier && B.phase < 1 ? T('鏡面の結界：R/S の特性が効かない') : '', B.shadowCfg ? T('{0}は ({1})：{2}', E.mirror ? T('影') : tr(B.name), B.shadowCfg, B.shadowCfg === 'S' ? T('こちらの与えるダメージ −25%') : T('続けて間違えるほど、攻撃が上がる')) : '',
           stageOf(B, E).atkRise ? T(E.riseText || '弁が全開：問題ごとに攻撃が強くなる') : '', stageOf(B, E).def ? T(E.defText) : '', flat8() ? (B.lent ? T('手が 3 本：R/S の特性が効かない') : T('手が 3 本：R/S の特性が効かない。1 度だけ、3 人の電子がダメージを半分にする')) : ''].filter(Boolean).map(t => `<span class="chip ok">${t}</span>`).join('');
         const timer = q.anyOk ? '' : `<div class="timer"><div class="bar time"><div id="qtime" style="width:${B.timeLeft / B.timeCap * 100}%"></div></div><span id="qtnum" class="small">${Math.ceil(B.timeLeft)}</span></div>`;
@@ -2491,7 +2726,7 @@
     return `<div class="battle">
       <div class="enemy-box win">
         <canvas id="ecv" width="128" height="128"></canvas>
-        <div class="enemy-info"><h3>${esc(tr(B.name))}</h3>${hpBar(B.hp, B.maxHp, 'enemy')}<div class="small dim">${E.practice ? T('残り {0} 問', B.queue ? B.queue.length + (B.state === 'q' ? 1 : 0) : 0) : E.duo ? T('仮面のひび {0}%', Math.round((1 - B.hp / B.maxHp) * 100)) : E.missText ? T('攻撃はしてこない') : T('攻撃力 {0}', Math.max(1, B.atk - B.stink))}</div></div>
+        <div class="enemy-info"><h3>${esc(tr(B.name))}</h3>${E.last ? `<div class="small">${T('ここにいられる時間')}</div>` : ''}${hpBar(B.hp, B.maxHp, E.last ? 'yield' : 'enemy')}<div class="small dim">${E.last ? T('何をしても、時間は止まりません。正解すると、少しだけ長く話せます') : E.practice ? T('残り {0} 問', B.queue ? B.queue.length + (B.state === 'q' ? 1 : 0) : 0) : E.duo ? T('仮面のひび {0}%', Math.round((1 - B.hp / B.maxHp) * 100)) : E.missText ? T('攻撃はしてこない') : T('攻撃力 {0}', Math.max(1, B.atk - B.stink))}</div></div>
         <div class="b-mute">${muteBtn()}</div>
       </div>
       ${body}
@@ -2548,12 +2783,14 @@
   }
   const PIC_LABEL = { c6_shards: '朝日の中に、白いかけらが舞っている', c6_poly: '樽の中の、透明なかたまり',
     c7_ikada: '夜の海に浮かぶいかだは、眠っている人の形をしている', c7_yubi: '向かいあったふたりの手。指の先だけが、ふれている', c7_yuka: '月明かりの床。封筒は、もうない',
-    c8_asa: '朝日の谷。平らなカーボの左からボーカが手のひらを合わせ、右から仲間が電子を 2 つのせた手をのばしている', c8_tegami: '月明かりの窓辺の便箋。最後の行に「だから、帰ります。」' };
+    c8_asa: '朝日の谷。平らなカーボの左からボーカが手のひらを合わせ、右から仲間が電子を 2 つのせた手をのばしている', c8_tegami: '月明かりの窓辺の便箋。最後の行に「だから、帰ります。」',
+    c9_tamaru: '閉まった鉄の戸の下で、手をつないだ灰色の二人組が何十組も、だまって上を見ている。手前で、カーボの灯が消えかけている', c9_iki: '夜の窓辺。カーボが目をとじて息を吸う。その風の中を、手をつないだ小さな二人組が、いくつも通りすぎていく' };
   // 第 6 章のシーン 9 の一枚絵（文字は入れない）
   function drawPic(g, W, H, id) {
     const rnd = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     if (id.startsWith('c7_')) return drawPic7(g, W, H, id, rnd);
     if (id.startsWith('c8_')) return drawPic8(g, W, H, id, rnd);
+    if (id.startsWith('c9_')) return drawPic9(g, W, H, id, rnd);
     if (id === 'c6_shards') {
       // 朝焼けの空、昇る日、風車の羽根の影、屋上の板。白いかけらが光の中に舞う。人の形は、もうない
       const sky = g.createLinearGradient(0, 0, 0, H);
@@ -2785,6 +3022,80 @@
     line([[158, -34], [178, 62]], 8, OUT); line([[158, -34], [178, 62]], 5, comp(leaveId()).color); line([[179, 66], [181, 76]], 3, '#e8d28a');
     g.restore();
   }
+  // 第 9 章の一枚絵 2 枚
+  function drawPic9(g, W, H, id, rnd) {
+    const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+    const OUT = '#12151f', ball = (x, y, r, col, rim = OUT, w = 3) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); if (w) { g.strokeStyle = rim; g.lineWidth = w; g.stroke(); } };
+    const glow = (x, y, r, c0) => { const q = g.createRadialGradient(x, y, 1, x, y, r); q.addColorStop(0, c0); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+    const arm = (pts, w, col) => { line(pts, w + 5, OUT); line(pts, w, col); };
+    const k = Math.min(W / 480, H / 300), X0 = -(W / k - 480) / 2 - 4, X1 = 480 - X0, cols = mates().map(m => comp(m).color);
+    // 二人組：手をつないだ、そっくりな 2 人。h: 背の高さ、up: 上を見ている
+    const pair = (x, y, h, body, skin, hair, up) => {
+      for (const d of [-1, 1]) {
+        const cx = x + d * h * 0.24;
+        poly([[cx - h * 0.13, y - h * 0.62], [cx + h * 0.13, y - h * 0.62], [cx + h * 0.19, y], [cx - h * 0.19, y]], body);
+        ball(cx, y - h * 0.76, h * 0.15, skin, OUT, Math.max(1, h * 0.03));
+        g.fillStyle = hair; g.beginPath(); g.arc(cx, y - h * (up ? 0.74 : 0.79), h * 0.15, up ? 0.15 : Math.PI, up ? Math.PI - 0.15 : 0); g.fill();
+        g.fillStyle = OUT; for (const e of [-1, 1]) g.fillRect(cx + e * h * 0.055 - h * 0.012, y - h * (up ? 0.85 : 0.76), Math.max(1, h * 0.028), Math.max(1, h * 0.045));
+      }
+      line([[x - h * 0.13, y - h * 0.5], [x, y - h * 0.32], [x + h * 0.13, y - h * 0.5]], h * 0.09, OUT); line([[x - h * 0.13, y - h * 0.5], [x, y - h * 0.32], [x + h * 0.13, y - h * 0.5]], h * 0.055, skin);
+    };
+    if (id === 'c9_tamaru') {
+      // 閉まった鉄の戸（天井）を、何十組もの二人組が、だまって見上げている。手前で、カーボの灯が消えかけている
+      g.fillStyle = '#0b0d17'; g.fillRect(0, 0, W, H);
+      g.save(); g.translate(W / 2 - 240 * k, H / 2 - 150 * k); g.scale(k, k);
+      poly([[X0, -6], [96, -6], [128, 66], [70, 122], [X0, 150]], '#1c1a26'); poly([[X1, -6], [384, -6], [352, 66], [410, 122], [X1, 150]], '#191722');
+      poly([[128, 66], [352, 66], [410, 122], [X1, 150], [X1, 306], [X0, 306], [X0, 150], [70, 122]], '#171a28');
+      // 鉄の戸：2 枚の扉が、まんなかで合わさっている
+      poly([[112, -6], [368, -6], [334, 54], [146, 54]], '#05060a'); poly([[118, -6], [362, -6], [330, 50], [150, 50]], '#4b5362'); poly([[118, -6], [238, -6], [238, 50], [150, 50]], '#535c6c');
+      line([[240, -6], [240, 50]], 3.5, '#0a0c12'); line([[131, 17], [349, 17]], 3, '#343b48'); line([[142, 36], [338, 36]], 3, '#343b48');
+      for (let i = 0; i < 9; i++) { ball(140 + i * 25, 8, 2, '#8a94a6', '', 0); ball(155 + i * 21, 44, 1.8, '#8a94a6', '', 0); }
+      // 奥から手前へ、6 列
+      for (let r = 0; r < 6; r++) {
+        const y = 92 + r * 24 + r * r * 2.6, h = 30 + r * 8.5, n = 13 - r, gap = 30 + r * 10, a = 0.45 + r * 0.1;
+        const mix = (c0, c1) => `rgb(${c0.map((v, i) => Math.round(v + (c1[i] - v) * a)).join(',')})`;
+        for (let i = 0; i < n; i++) {
+          const x = 240 + (i - (n - 1) / 2) * gap + (rnd(i, r) - 0.5) * 7;
+          if (r === 5 && Math.abs(x - 240) < 74) continue;
+          pair(x, y, h, mix([34, 38, 54], [92, 101, 120]), mix([50, 55, 72], [178, 186, 202]), mix([24, 27, 40], [62, 69, 88]), true);
+        }
+      }
+      // カーボ（うしろ姿）と、豆つぶのような火
+      glow(292, 176, 78, 'rgba(255, 190, 90, .5)');
+      for (const [a, b, i] of [[194, 226, 0], [206, 284, 1], [272, 284, 2]]) { arm([[240, 250], [a, b]], 6, '#fff'); ball(a, b, 11, cols[i] || '#888'); }
+      arm([[252, 236], [276, 212], [290, 196]], 7, '#fff');
+      ball(240, 250, 32, '#2b2f3a', OUT, 9); ball(240, 250, 32, '#2b2f3a', '#fff', 4);
+      g.fillStyle = '#4a3a2a'; g.fillRect(281, 166, 22, 28); g.fillStyle = '#1a1410'; g.fillRect(284, 170, 16, 20); line([[284, 166], [292, 156], [300, 166]], 2.5, '#8a7a5a');
+      ball(292, 185, 2.6, '#ffd76a', '#ff9a3a', 1.4);
+      ball(290, 199, 9, cols[3] || '#888');
+      g.restore();
+      return;
+    }
+    // c9_iki：夜の窓辺。目をとじて、深く息を吸う。風の中を、二人組が通りすぎていく。カーボには、見えていない
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0d1433'); sky.addColorStop(1, '#2a3a6e');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2 - 240 * k, H / 2 - 150 * k); g.scale(k, k);
+    for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(255,255,255,${0.35 + 0.6 * rnd(i, 2)})`; g.fillRect(X0 + (340 - X0) * rnd(i), 150 * rnd(i, 1), 2, 2); }
+    poly([[X0, 206], [50, 186], [130, 204], [210, 182], [300, 206], [340, 200], [340, 306], [X0, 306]], '#141c3c');
+    // 部屋の壁と、あけた窓
+    poly([[330, -6], [X1, -6], [X1, 306], [330, 306]], '#40364e'); poly([[X0, 248], [X1, 248], [X1, 306], [X0, 306]], '#40364e'); poly([[X0, 240], [344, 240], [344, 256], [X0, 256]], '#8a6a4a'); poly([[X0, 240], [344, 240], [344, 244], [X0, 244]], '#b58d62');
+    poly([[322, -6], [336, -6], [336, 240], [322, 240]], '#8a6a4a'); poly([[322, -6], [326, -6], [326, 240], [322, 240]], '#b58d62');
+    // 風の流れ：窓の外から、カーボの口もとへ
+    const wind = (a, u) => { const y0 = 34 + a * 40; return [X0 + (352 - X0) * u, y0 + (188 - y0) * u * u * (3 - 2 * u) + Math.sin(u * 7 + a) * 6]; };
+    for (let a = 0; a < 5; a++) line([...Array(25)].map((_, i) => wind(a, i / 24)), 2.2, 'rgba(190, 220, 255, .26)');
+    for (let a = 0; a < 5; a++) for (let i = 0; i < 6; i++) {
+      const u = 1 - Math.pow(1 - (i + 0.35 + 0.5 * rnd(i, a + 5)) / 6.4, 0.8) - 0.02, [x, y] = wind(a, u), h = 25 - 9 * u;
+      g.save(); g.globalAlpha = 0.5 + 0.35 * rnd(a, i); g.translate(x, y); g.rotate((rnd(i, a) - 0.5) * 0.7); pair(0, h * 0.45, h, '#c4d4ee', '#eef4ff', '#8fa6cf', false); g.restore();
+    }
+    // カーボ：目をとじている
+    for (const [a, b, i] of [[420, 122, 0], [438, 218, 1], [396, 244, 2]]) { arm([[386, 178], [a, b]], 6, '#fff'); ball(a, b, 13, cols[i] || '#888'); }
+    arm([[372, 190], [344, 222]], 6, '#fff'); ball(342, 226, 13, cols[3] || '#888');
+    ball(386, 178, 38, '#2b2f3a', OUT, 9); ball(386, 178, 38, '#2b2f3a', '#fff', 4);
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round'; for (const e of [364, 382]) { g.beginPath(); g.arc(e, 171, 5, 0.25, Math.PI - 0.25); g.stroke(); }
+    ball(369, 190, 3.4, '#0d1020', '#fff', 2.2);
+    g.restore();
+  }
   function drawEnding() {
     const c = document.getElementById('endcv');
     if (!c) return;
@@ -2837,10 +3148,10 @@
   }
 
   const TITLES = [[90, '不斉の勇者'], [75, '求核の剣士'], [60, '見習い化学者'], [0, 'ラセミの迷い子']];
-  const CHAPTERS = { 1: '第1章「求核の森」', 2: '第2章「カルボニル港」', 3: '第3章「芳香族の王国」', 4: '第4章「鏡の回廊」', 5: '第5章「廃液街」', 6: '第6章「錆びる村」', 7: '第7章「結ばない港」', 8: '第8章「群れの谷」' };
-  const NEXT = { 1: '第2章「カルボニル港」', 2: '第3章「芳香族の王国」', 3: '第4章「鏡の回廊」', 4: '第5章「廃液街」', 5: '第6章「錆びる村」', 6: '第7章「結ばない港」', 7: '第8章「群れの谷」' };
-  const NEXT_ACT = { 1: 'toCh2', 2: 'toCh3', 3: 'toCh4', 4: 'toCh5', 5: 'toCh6', 6: 'toCh7', 7: 'toCh8' };
-  const clearCh = () => UI.clearCh || (S.flags.clear8 ? 8 : S.flags.clear7 ? 7 : S.flags.clear6 ? 6 : S.flags.clear5 ? 5 : S.flags.clear4 ? 4 : S.flags.clear3 ? 3 : S.flags.clear2 ? 2 : 1);
+  const CHAPTERS = { 1: '第1章「求核の森」', 2: '第2章「カルボニル港」', 3: '第3章「芳香族の王国」', 4: '第4章「鏡の回廊」', 5: '第5章「廃液街」', 6: '第6章「錆びる村」', 7: '第7章「結ばない港」', 8: '第8章「群れの谷」', 9: '第9章「窒素の抜ける坑道」' };
+  const NEXT = { 1: '第2章「カルボニル港」', 2: '第3章「芳香族の王国」', 3: '第4章「鏡の回廊」', 4: '第5章「廃液街」', 5: '第6章「錆びる村」', 6: '第7章「結ばない港」', 7: '第8章「群れの谷」', 8: '第9章「窒素の抜ける坑道」' };
+  const NEXT_ACT = { 1: 'toCh2', 2: 'toCh3', 3: 'toCh4', 4: 'toCh5', 5: 'toCh6', 6: 'toCh7', 7: 'toCh8', 8: 'toCh9' };
+  const clearCh = () => UI.clearCh || (S.flags.clear9 ? 9 : S.flags.clear8 ? 8 : S.flags.clear7 ? 7 : S.flags.clear6 ? 6 : S.flags.clear5 ? 5 : S.flags.clear4 ? 4 : S.flags.clear3 ? 3 : S.flags.clear2 ? 2 : 1);
   function clearResult() {
     const ch = clearCh();
     const cs = S.chStats[ch], st = cs ? { correct: cs.c, total: cs.t } : S.stats;
@@ -2876,7 +3187,7 @@
         </div>
         <p class="small dim">${T('ストーリーのネタバレは含まれません。')}</p>`)}
       ${NEXT_ACT[ch] ? `<div class="center"><button class="btn big" data-act="${NEXT_ACT[ch]}">${T('▶ {0}へ進む', tr(NEXT[ch]))}</button></div>`
-        : `<p class="center accent">${T('第 8 章まで遊んでくれて、ありがとう。第 9 章は、ただいま準備中です。')}</p><div class="center"><button class="btn big" data-act="afterClear">${T('▶ その後の世界を歩く')}</button></div>`}
+        : `<p class="center accent">${T('第 9 章まで遊んでくれて、ありがとう。第 10 章は、ただいま準備中です。')}</p><div class="center"><button class="btn big" data-act="afterClear">${T('▶ その後の世界を歩く')}</button></div>`}
       <div class="center"><button class="btn" data-act="clearNote">${T('復習ノートを見る')}</button><button class="btn" data-act="toTitle">${T('タイトルへ')}</button></div>`;
   }
   function fallbackCopy(t) {
@@ -2893,8 +3204,8 @@
   // =================================================================
   // 入力
   // =================================================================
-  // 第 7 章のあいだは、〈脱離〉を外せない
-  const held7 = id => { if (!UI.swap || !in7() || id !== leaveId() || !UI.pick.includes(id)) return false; Sound.se('ng'); flash(T('いまは、{0}とつないだ手を、はずしたくない。', tr(comp(id).name)), 'bad'); return true; };
+  // 第 7・9 章のあいだは、〈脱離〉を外せない
+  const held7 = id => { if (!UI.swap || !(in7() || in9()) || id !== leaveId() || !UI.pick.includes(id)) return false; Sound.se('ng'); flash(T('いまは、{0}とつないだ手を、はずしたくない。', tr(comp(id).name)), 'bad'); return true; };
   const actions = {
     newGame() { UI.diffAsk = 0; UI.screen = 'diff'; render(); },
     lang(l) { I18N.setLang(l); Sound.se('blip'); render(); },
@@ -2931,7 +3242,7 @@
       if (devParty().length !== 4) return;
       S = devState(n, UI.dev.diff, UI.dev.cfg); clearLog();
       UI.shadow = null; UI.scene = null; UI.msg = null; UI.menu = false; UI.shop = false; UI.help = false; UI.clearCh = null;
-      if (n <= 8) return actions[`toCh${n}`]();
+      if (n <= 9) return actions[`toCh${n}`]();
       S.map = 'lab'; S.x = 5; S.y = 5; S.dir = 'up';
       save(); UI.screen = 'world'; render();
     },
@@ -2948,6 +3259,7 @@
       if (S.flags.clear5 && !S.flags.ch6 && S.map !== 'lab') return message(['新しい章「第 6 章　錆びる村」が加わりました。', '研究所に入ると、第 6 章が始まります。']);
       if (S.flags.clear6 && !S.flags.ch7 && S.map !== 'lab') return message(['新しい章「第 7 章　結ばない港」が加わりました。', '研究所に入ると、第 7 章が始まります。']);
       if (S.flags.clear7 && !S.flags.ch8 && S.map !== 'lab') return message(['新しい章「第 8 章　群れの谷」が加わりました。', '研究所に入ると、第 8 章が始まります。']);
+      if (S.flags.clear8 && !S.flags.ch9 && S.map !== 'lab') return message(['新しい章「第 9 章　窒素の抜ける坑道」が加わりました。', '研究所に入ると、第 9 章が始まります。']);
       enterScene();
     },
     pickDiff(d) {
@@ -3075,9 +3387,17 @@
       save(); UI.screen = 'world'; render();
       enterScene();
     },
-    // 谷の仕掛け：1 手もどす / はじめから
-    undo8() { undo8(); },
-    restart8() { if (!v8key()) return; UI.menu = false; restart8(); },
+    // 第 8 章のクリア画面から：研究所で第 9 章が始まる
+    toCh9() {
+      S.ch = 9; S.hp = S.maxHp; UI.clearCh = null; clearLog();
+      S.map = 'lab'; S.x = 5; S.y = 5; S.dir = 'up';
+      save(); UI.screen = 'world'; render();
+      enterScene();
+    },
+    // 谷と坑道の仕掛け：1 手もどす / はじめから / 動かす人を替える
+    undo8() { v9key() ? undo9() : undo8(); },
+    restart8() { if (!vkey()) return; UI.menu = false; v9key() ? restart9() : restart8(); },
+    swap9() { swap9(); },
     // 全章クリアのあと、その後の世界を歩く
     afterClear() { UI.clearCh = null; UI.screen = 'world'; render(); },
     // 最後の一枚絵から、クリア画面へ
@@ -3138,6 +3458,7 @@
     e.preventDefault();
     if (b.dataset.dir) { if (!busy()) UI.held = b.dataset.dir; }
     else if (b.dataset.key === 'a') action();
+    else if (b.dataset.key === 'c') swap9();
   });
   const release = () => { UI.held = null; };
   app.addEventListener('pointerup', release);
@@ -3179,7 +3500,8 @@
     }
     if (['l', 'L'].includes(e.key) && !UI.shop) { e.preventDefault(); if (!e.repeat) actions.log(); return; }
     if (UI.choice && ['1', '2', '3', '4'].includes(e.key)) { choose(+e.key - 1); return; }
-    if (['u', 'U', 'Backspace'].includes(e.key) && v8key()) { e.preventDefault(); undo8(); return; }
+    if (['u', 'U', 'Backspace'].includes(e.key) && vkey()) { e.preventDefault(); actions.undo8(); return; }
+    if (['c', 'C'].includes(e.key) && two9() && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) swap9(); return; }
     if (KEYDIR[e.key]) { e.preventDefault(); if (!busy()) UI.held = KEYDIR[e.key]; return; }
     if (['Enter', ' ', 'z', 'Z'].includes(e.key)) { e.preventDefault(); if (!e.repeat) action(); return; }
     if (['x', 'X', 'Escape'].includes(e.key)) { e.preventDefault(); if (UI.shop) actions.closeShop(); else actions.menu(); }
@@ -3191,5 +3513,5 @@
   requestAnimationFrame(loop);
   // 動作確認用（アニメーションを待たずに 1 歩進める）
   const debugStep = dir => { if (busy()) return; tryMove(dir); if (UI.move) { UI.move = null; afterStep(); } };
-  window.__carbon = { get S() { return S; }, UI, actions, render, startBattle, warp, playScene, step: debugStep, action, v8, undo8, mapCanvas, walkAt, events: activeEvents, draw };
+  window.__carbon = { get S() { return S; }, UI, actions, render, startBattle, warp, playScene, step: debugStep, action, v8, v9, undo8, undo9, swap9, mapCanvas, walkAt, events: activeEvents, draw };
 })();

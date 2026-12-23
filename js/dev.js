@@ -23,9 +23,11 @@ const DevStart = {
       'c8_yado', 'c8_yoru', 'c8_ura', 'c8_urad', 'c8_dan', 'c8_lda', 'c8_naka', 'c8_gil', 'c8_kusa', 'c8_tobira', 'c8_saka', 'c8_nee', 'c8_nee2', 'c8_hai0', 'c8_tm', 'c8_hai',
       'c8_to', 'c8_kuruma', 'c8_niwa', 'c8_hen', 'c8_neru', 'c8_kara', 'c8_kane', 'c8_saka2', 'c8_calm', 'c8_ue', 'c8_win', 'c8_k0', 'c8_k1', 'c8_k2', 'c8_yon', 'c8_fg', 'c8_flo',
       'c8_wa', 'c8_bond', 'c8_dg', 'c8_boss', 'clear8'],
+    9: ['ch9', 'c9_ko', 'c9_ageta', 'c9_go', 'c9_iri', 'c9_hakari', 'c9_tate', 'c9_nobo', 'c9_okuri', 'c9_kaze', 'c9_a1', 'c9_dia', 'c9_sen', 'c9_yu', 'c9_yak', 'c9_yoru', 'c9_roji', 'c9_shime', 'c9_kie', 'c9_te', 'c9_b1',
+      'c9_b2', 'c9_ake', 'c9_itta', 'c9_tei', 'c9_lv', 'c9_atsu', 'c9_a2', 'c9_imi', 'c9_a3in', 'c9_a3', 'c9_happa', 'c9_karui', 'c9_sayo', 'c9_kabe', 'c9_deta', 'c9_flo', 'c9_kuru', 'c9_kaeri', 'c9_moto', 'c9_kura', 'c9_boss', 'clear9'],
   },
-  lv: { 1: 3, 2: 5, 3: 7, 4: 10, 5: 11, 6: 12, 7: 13, 8: 14 },
-  money: { 1: 430, 2: 1130, 3: 1960, 4: 3310, 5: 3660, 6: 4380, 7: 4900, 8: 5320 },
+  lv: { 1: 3, 2: 5, 3: 7, 4: 10, 5: 11, 6: 12, 7: 13, 8: 14, 9: 15 },
+  money: { 1: 430, 2: 1130, 3: 1960, 4: 3310, 5: 3660, 6: 4380, 7: 4900, 8: 5320, 9: 5800 },
   // 最初の仲間選びで選べる 4 人（R/S は並びで決まる）
   party: ['oxy', 'azy', 'iodo', 'buto'],
   items: { coffee: 3, energy: 1, book: 1 },
