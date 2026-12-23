@@ -128,6 +128,13 @@ const Sound = (() => {
       bass: T(`
       C3 . G3 . G3 .  C3 . G3 . G3 .  F2 . C3 . C3 .  F2 . C3 . C3 .  G2 . D3 . D3 .  G2 . D3 . D3 .  C3 . G3 . G3 .  C3 . G3 . G3 .
       C3 . G3 . G3 .  C3 . G3 . G3 .  F2 . C3 . C3 .  F2 . C3 . C3 .  G2 . D3 . D3 .  G2 . D3 . D3 .  C3 . G3 . G3 .  C3 . . . . .`) },
+    // 群れの谷（アルゴンの底。低く、静かに）
+    valley: { bpm: 84, lead: T(`
+      D4 . F4 A4 . . G4 .  F4 . E4 . D4 . . .  C4 . E4 G4 . . F4 .  E4 . . . . . . .
+      D4 . F4 A4 . . C5 .  Bb4 . A4 . G4 . . .  A4 . . F4 . . E4 .  D4 . . . . . . .`),
+      bass: T(`
+      D2 . . . A2 . . .  Bb1 . . . F2 . . .  C2 . . . G2 . . .  A1 . . . E2 . . .
+      D2 . . . A2 . . .  G1 . . . D2 . . .  A1 . . . A2 . . .  D2 . . . A1 . . .`) },
     battle: { bpm: 152, lead: T(`
       E5 E5 G5 E5 B5 . A5 G5  F#5 F#5 A5 F#5 D6 . B5 A5  E5 E5 G5 E5 B5 . C6 B5  A5 G5 F#5 D5 E5 . . .`),
       bass: T(`

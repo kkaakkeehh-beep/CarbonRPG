@@ -46,8 +46,42 @@ const Maps = (() => {
   // here: いまいるマップ。第 3 章のあいだに港や村へ戻ったときは、船で王国へ戻るよう案内する
   // 坂を離れて村へ戻ったときの、坂までの道
   const TO_SLOPE = [['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 3], ['kuramae', 8, 1], ['kura', 0, 4]];
+  // 第 8 章のあいだの目的。カーボと〈脱離〉を、かわるがわる動かす
+  const PLUGS = [3, 5, 11, 13];   // 風穴の列（向こう側のふち）
+  function goal8(f, here) {
+    if (!f.ch8) return G('研究所へ戻る（第 8 章が始まる）', ['town', 5, 11], ['lab', 5, 3]);
+    if (f.c8_boss || f.clear8) return null;
+    if (!f.c8_cleave) return G('封筒を持った仲間の、話を聞く', ['town', 5, 11], ['lab', 4, 5]);
+    if (!f.c8_out) return G('廊下を、外へ', ['rouka', 12, 1]);
+    if (!f.c8_san) return G('研究所のベッドで休む', ['lab', 9, 1]);
+    if (!f.c8_fuchi) return G('グリニャの故郷の、谷へ向かう', ['touge', 19, 2]);
+    if (!f.c8_tabi) return G('谷へ下りる', ['fuchi', 8, 0]);
+    if (!f.c8_mi) return G('ひとりで、峠を越える', ['touge', ...(!f.c8_t1 ? [5, 2] : !f.c8_t2 ? [9, 3] : !f.c8_shou ? [14, 1] : [17, 2])]);
+    if (!f.c8_yado) return G('ひとりで、谷へ下りる', ['touge', 19, 2]);
+    if (!f.c8_ura) return G('食堂の、まんなかの席に座る', ['yado1', 6, 4]);
+    if (!f.c8_urad) return G('6 人を、裏庭の出口まで連れ出す', ['hiroma', 13, 3]);
+    if (!f.c8_naka) return here === 'machi' ? G('谷底の町の、通りの突きあたりへ', ['machi', 7, 0]) : G('段々畑を抜けて、谷底の町へ', ['dan', 7, 0], ['machi', 7, 0]);
+    if (!f.c8_gil) return G('仲人所のあるじと話す', ['nakodo', 5, 3]);
+    if (!f.c8_tobira) return G('6 人といっしょに、町へ出る重い戸を開ける', ['kusa', 14, 3]);
+    if (!f.c8_hai0) return G('6 人といっしょに、ふちへの坂を上る', ['saka', 10, 0]);
+    if (!f.c8_hai) return G('石垣の外の、白いかたまりを見に行く', ['muko', 8, 2]);
+    if (!f.c8_kuruma) return G('通りの大きな戸の先にある、テメダの宿へ', ['machi', 0, 5], ['kusa', 10, 8]);
+    if (!f.c8_niwa) return G('庭のすみの、ボーカのところへ', ['kusa', 12, 9]);
+    if (!f.c8_kara) return G('階段を下りて、広間の前を通る', ['yado2', 7, 3], ['yado1', 4, 0]);
+    if (!f.c8_ue) return G('向こう側のふちへ急ぐ', ['yado1', 14, 4], ['kusa', 14, 3], ['machi', 11, 0], ['saka', 10, 0]);
+    if (!f.c8_win) return G('ブチリチの 6 人と、向きあう', ['muko', 8, 6]);
+    if (!f.c8_yon) return G('石垣をまたいで、栓の石を風穴に戻す', ...PLUGS.map((x, i) => [x, i]).filter(([, i]) => !f['c8_k' + i]).map(([x]) => ['muko', x, 4]));
+    if (!f.c8_flo) return G('フロギストンと話す', ['muko', 8, 4]);
+    if (!f.c8_wa) return G('6 人のところへ行く', ['muko', 5, 7]);
+    if (!f.c8_bond) return G('戻ってきた仲間と、話す', ['muko', 11, 7]);
+    return G('研究所へ帰る', ['lab', 5, 3]);
+  }
+  // 仕掛けの配置（valley.js）から、マップの形を作る。over: 'x,y' ごとの差しかえ、inn: この列までは建物の中
+  const tiles8 = (L, T, over = {}, inn = -1) => L.grid.map((r, y) => [...r].map((c, x) => over[`${x},${y}`] || (x <= inn ? { '#': '板', '.': '間' }[c] : T[c])).join(''));
+
   function goalOf(f, here) {
     if (!f.started) return null;
+    if (f.ch8 || f.clear7) return goal8(f, here);
     if (here && f.ch3 && !f.c3_boss && MAPS[here] && MAPS[here].ch !== 3) return G('グリニャの船で、王国へ戻る', ['port', 12, 15]);
     // 第 3 章のあと、王国に残っているときは、まず船で港へ戻る
     if (here && f.clear3 && !f.c4_boss && MAPS[here] && MAPS[here].ch === 3) return G('グリニャの船で、港へ戻る', ['shore', 12, 17]);
@@ -535,8 +569,8 @@ const Maps = (() => {
         '#####D######',
       ],
       // 第 5 章をクリアしたセーブは、研究所に入ると第 6 章が始まる。長老に会ったあとで戻ると、テンポが来ている
-      onEnter: [{ flag: 'ch6', when: f => f.clear5, scene: 'c6_start' }, { flag: 'c6_tempo', when: f => f.c6_elder, scene: 'c6_tempo' }, { flag: 'ch7', when: f => f.clear6, scene: 'c7_start' }],
-      night6: true, sky: f => f.c7_lab && !f.c7_boss ? 'night' : null,
+      onEnter: [{ flag: 'ch6', when: f => f.clear5, scene: 'c6_start' }, { flag: 'c6_tempo', when: f => f.c6_elder, scene: 'c6_tempo' }, { flag: 'ch7', when: f => f.clear6, scene: 'c7_start' }, { flag: 'ch8', when: f => f.clear7, scene: 'c8_start' }],
+      night6: true, sky: f => f.c7_lab && !f.c7_boss || f.c8_flat && !f.c8_san || f.c8_dg && !f.c8_boss ? 'night' : null,
       // ドラフトの奥の板を外すと、廃液街へ下りる階段がある（第 5 章から）
       passable: { '(': f => f.ch5 },
       openTile: { '(': '>' },
@@ -548,7 +582,7 @@ const Maps = (() => {
         B: { rest: true },
       },
       events: [
-        { x: 5, y: 3, sprite: 'prof', on: 'bump', when: f => !f.ch5 || f.c5_boss, scene: f => f.c7_boss ? 'lab_prof_c7end' : f.ch7 ? 'lab_prof_c7' : f.c6_boss ? 'lab_prof_c6end' : f.c6_peruo1 ? 'lab_prof_c6c' : f.c6_tempo ? 'lab_prof_c6b' : f.ch6 ? 'lab_prof_c6' : f.c5_boss ? 'lab_prof_c5end' : f.clear4 ? 'c5_start' : f.c4_boss ? 'lab_prof_c4end' : f.ch4 ? 'lab_prof_c4' : f.clear3 ? 'c4_start' : f.c3_boss ? 'lab_prof_c3end' : f.ch3 ? 'lab_prof_c3' : f.c2_boss ? 'lab_prof_c2end' : f.clear ? 'lab_prof3' : f.elder ? 'lab_prof2' : 'lab_prof' },
+        { x: 5, y: 3, sprite: 'prof', on: 'bump', when: f => !f.ch5 || f.c5_boss, scene: f => f.c8_boss ? 'lab_prof_c8end' : f.c8_flat ? 'lab_prof_c8' : f.c7_boss ? 'lab_prof_c7end' : f.ch7 ? 'lab_prof_c7' : f.c6_boss ? 'lab_prof_c6end' : f.c6_peruo1 ? 'lab_prof_c6c' : f.c6_tempo ? 'lab_prof_c6b' : f.ch6 ? 'lab_prof_c6' : f.c5_boss ? 'lab_prof_c5end' : f.clear4 ? 'c5_start' : f.c4_boss ? 'lab_prof_c4end' : f.ch4 ? 'lab_prof_c4' : f.clear3 ? 'c4_start' : f.c3_boss ? 'lab_prof_c3end' : f.ch3 ? 'lab_prof_c3' : f.c2_boss ? 'lab_prof_c2end' : f.clear ? 'lab_prof3' : f.elder ? 'lab_prof2' : 'lab_prof' },
         { x: 5, y: 8, on: 'step', warp: { map: 'town', x: 5, y: 12, dir: 'down' } },
         { x: 2, y: 1, on: 'step', when: f => f.ch5, warp: { map: 'gesui', x: 5, y: 1, dir: 'down' } },
         // 第 5 章：地下へ行っているあいだ、灯台守とグリニャが研究所で待っている
@@ -557,7 +591,7 @@ const Maps = (() => {
         { x: 8, y: 4, sprite: 'ketohNoMono', when: f => f.clear4 && !f.ch5 },
         { x: 9, y: 6, sprite: 'achiralOpen', when: f => f.clear4 && !f.ch5 },
         // 第 5 章のあと：窓辺のボーカ。ベッドのそばの封筒（続編への伏線）
-        { x: 7, y: 6, sprite: 'boka', on: 'bump', when: f => f.c5_boss, scene: f => f.c7_boss ? 'c7_lab_boka_end' : f.ch7 ? 'c7_lab_boka' : f.c6_boss ? 'c6_lab_boka_end' : f.ch6 ? 'c6_lab_boka' : 'c5_lab_boka' },
+        { x: 7, y: 6, sprite: 'boka', on: 'bump', when: f => f.c5_boss && !(f.c8_san && !f.c8_dg), scene: f => f.c8_boss ? 'c8_lab_boka_end' : f.c8_flat ? 'c8_lab_boka' : f.c7_boss ? 'c7_lab_boka_end' : f.ch7 ? 'c7_lab_boka' : f.c6_boss ? 'c6_lab_boka_end' : f.ch6 ? 'c6_lab_boka' : 'c5_lab_boka' },
         // 第 6 章：長老に会ったあとで戻ると、教授の机のそばにテンポがいる。章のあとも、研究所に残っている
         { x: 4, y: 3, sprite: 'tempo', on: 'bump', when: f => (f.c6_elder && !f.c6_tempo) || f.c6_boss, scene: 'c6_lab_tempo_end' },
         // 封筒は、第 7 章の終わりの夜に、なくなる
@@ -565,6 +599,12 @@ const Maps = (() => {
         // 第 7 章：カチオーネと、使いの子
         { x: 8, y: 6, sprite: 'cation', on: 'bump', when: f => (f.ch7 && !f.c7_go) || (f.c7_lab && !f.c7_cleave), scene: 'c7_go' },
         { x: 5, y: 7, sprite: 'messenger', when: f => f.ch7 && !f.c7_go },
+        // 第 8 章：封筒を持った〈脱離〉。平らになった夜は、外へ出ずに休む。三日後の朝、グリニャが来る
+        { x: 4, y: 5, sprite: 'mate8', on: 'bump', when: f => f.ch8 && !f.c8_cleave, scene: 'c8_te' },
+        { x: 8, y: 5, sprite: 'cation', when: f => f.c8_out && !f.c8_flat || f.c8_dg && !f.c8_boss },
+        { x: 4, y: 6, sprite: 'grignard', when: f => f.c8_san && !f.c8_yama },
+        { x: 5, y: 8, on: 'bump', when: f => f.ch8 && !f.c8_san, text: f => f.c8_flat ? '外は、もう暗い。……足もとも、ふらつく。今日は休もう。' : '（まだ、話を聞いていない）' },
+        { x: 2, y: 1, on: 'bump', when: f => f.ch8 && !f.c8_san, text: '（いまは、下りる気になれない）' },
       ],
     },
 
@@ -723,7 +763,7 @@ const Maps = (() => {
         { x: 6, y: 8, sprite: 'granny', on: 'bump', when: f => !f.night && (!f.c2_kidnap || f.c2_rescued), scene: f => f.c2_boss ? staged('c2_granny2', f) : f.c2_rescued ? 'c2_granny2' : 'c2_granny' },
         { x: 8, y: 8, sprite: 'twins', on: 'bump', when: f => !f.night, scene: f => staged('c2_twins_day', f) },
         // 第 3 章が始まったあとも、グリニャの船で港と王国の浜を行き来できる
-        { x: 12, y: 15, sprite: 'grignard', on: 'bump', when: f => (!f.night || f.ch3) && !((f.clear4 || f.ch5) && !f.c5_boss) && !(f.c7_yoru && !f.c7_boss), scene: f => f.ch3 ? 'c3_ferry' : f.c2_boss ? 'c3_board' : 'c2_grignard' },
+        { x: 12, y: 15, sprite: 'grignard', on: 'bump', when: f => (!f.night || f.ch3) && !((f.clear4 || f.ch5) && !f.c5_boss) && !(f.c7_yoru && !f.c7_boss) && !(f.c8_san && !f.c8_boss), scene: f => f.ch3 ? 'c3_ferry' : f.c2_boss ? 'c3_board' : 'c2_grignard' },
         { x: 23, y: 20, sprite: 'keeper', on: 'bump', when: f => f.c5_boss && !f.ch7, scene: 'c5_epi_keeper' },
         { x: 23, y: 20, sprite: 'keeper', on: 'bump', when: f => !f.night && !f.c2_boss, scene: f => (f.c2_clue2 && !f.c2_clue3) ? 'c2_lecture' : 'c2_keeper' },
         { x: 19, y: 4, sprite: 'innkeeper', on: 'bump', scene: f => (f.c2_met || f.c2_boss) ? 'c2_inn' : 'c2_inn_first' },
@@ -856,7 +896,7 @@ const Maps = (() => {
         { x: 16, y: 2, sprite: 'bht', on: 'bump', scene: f => f.c3_boss ? 'c3_guard_end' : 'c3_guard' },
         { x: 27, y: 5, on: 'step', warp: { map: 'tempo', x: 4, y: 6, dir: 'up' } },
         { x: 5, y: 9, sprite: 'octa', on: 'bump', scene: f => f.c3_boss ? 'c3_octa_end' : f.c3_octa ? 'c3_octa2' : 'c3_octa' },
-        { x: 12, y: 17, sprite: 'grignard', on: 'bump', when: f => !((f.clear4 || f.ch5) && !f.c5_boss) && !(f.c7_yoru && !f.c7_boss), scene: f => f.c3_boss ? 'c3_grignard_end' : 'c3_grignard' },
+        { x: 12, y: 17, sprite: 'grignard', on: 'bump', when: f => !((f.clear4 || f.ch5) && !f.c5_boss) && !(f.c7_yoru && !f.c7_boss) && !(f.c8_san && !f.c8_boss), scene: f => f.c3_boss ? 'c3_grignard_end' : 'c3_grignard' },
         { x: 14, y: 16, sprite: 'boat' },
         // 戦いのあと、テンポとラジカは塔の前にいる
         // 第 6 章からは、テンポは船でカルボニアへ来ている（研究所にいる）
@@ -2075,7 +2115,200 @@ const Maps = (() => {
         ...[[1, 3], [3, 1], [9, 4]].map(([x, y]) => ({ x, y, sprite: 'sbLamp', when: f => f.c7_deck && !f.c7_asa })),
       ],
     },
+    // ================= 第 8 章：群れの谷 =================
+    // 仕掛けのあるマップ（dan / machi / hiroma / kusa / saka）の形は、valley.js の配置から作る。v8 は、いま動いている仕掛け（key は配置の名前）
+    // 動いているあいだの歩き方は valley.js の決まりで決まるので、出入口のほかの passable は、仕掛けのないときだけ効く
+    rouka: {
+      name: '研究所の廊下', ch: 8,
+      grid: ['#'.repeat(13), 'D' + '_'.repeat(11) + 'D', '#'.repeat(13)],
+      bgm: () => null,
+      events: [
+        { x: 0, y: 1, on: 'bump', text: '（……呼ぶ声は、しない）' },
+        { x: 6, y: 1, on: 'step', once: 'c8_rouka', when: f => !f.c8_rouka, scene: 'c8_rouka' },
+        { x: 12, y: 1, on: 'step', scene: 'c8_tai' },
+      ],
+    },
+    touge: {
+      name: '峠道', ch: 8, bgm: 'forest', sky: f => f.c8_shou && !f.c8_nj ? 'night' : null,
+      grid: [
+        'TTTTTTTTTTTTTTTT崖崖崖崖',
+        'T........T..TT.T.崖崖崖',
+        'T.,,,,,,,..T,,,,,,,,',
+        'T.,....T,,,,,TTTT.崖崖',
+        ',,,.T........TTTT崖崖崖',
+        'T.....T....T.TTTT崖崖崖',
+        'TTTTTTTTTTTTTTTTTTTT',
+      ],
+      events: [
+        { x: 0, y: 4, on: 'step', text: '来た道だ。……今は、先へ進もう。' },
+        { x: 4, y: 1, sprite: 'kinoko', on: 'bump', text: f => f.c8_tabi ? '倒れた木に、きのこが階段みたいに並んでいる。' : ['倒れた木に、きのこが階段みたいに並んでいる。', '（根もとの草に、誰かが立ち止まったあとがある）'] },
+        { x: 10, y: 2, sprite: 'sign', on: 'bump', text: f => ['「求核の森　出口はうしろ」', '（下に、小さく書き足してある。「前から来た人には、前です」）', ...(f.c8_tabi ? [] : ['（……書いた人の、笑った顔が見えるようだ）'])] },
+        // カーボたち（二日後に、同じ道を通る）
+        { x: 15, y: 2, on: 'step', once: 'c8_neta', when: f => f.c8_san && !f.c8_tabi && !f.c8_neta, scene: 'c8_neta' },
+        { x: 18, y: 2, on: 'step', once: 'c8_yama2', when: f => f.c8_san && !f.c8_tabi && !f.c8_yama2, scene: 'c8_yama2' },
+        // ひとりの旅
+        ...[1, 2, 3, 4, 5].map(y => ({ x: 5, y, on: 'step', once: 'c8_t1', when: f => f.c8_tabi && !f.c8_t1, scene: 'c8_t1' })),
+        ...[2, 3, 4, 5].map(y => ({ x: 9, y, on: 'step', once: 'c8_t2', when: f => f.c8_tabi && f.c8_t1 && !f.c8_t2, scene: 'c8_t2' })),
+        { x: 14, y: 1, sprite: 'bnbr', on: 'bump', when: f => f.c8_tabi && !f.c8_shou, scene: 'c8_shou' },
+        ...[13, 15].map(x => ({ x, y: 2, on: 'step', when: f => f.c8_tabi && !f.c8_shou, scene: 'c8_shou' })),
+        { x: 17, y: 2, on: 'step', once: 'c8_mi', when: f => f.c8_shou && !f.c8_mi, scene: 'c8_mi' },
+        { x: 19, y: 2, on: 'step', when: f => !f.c8_tabi, warp: { map: 'fuchi', x: 1, y: 3, dir: 'right' } },
+        { x: 19, y: 2, on: 'step', when: f => f.c8_mi, scene: 'c8_yado' },
+      ],
+    },
+    fuchi: {
+      name: '谷のふち', ch: 8, bgm: f => f.c8_fuchi ? 'valley' : 'forest',
+      grid: [
+        'TT崖崖崖崖崖崖土土崖崖崖崖崖崖崖崖TT',
+        'T崖草草草草草草土土草草草草草草崖崖TT',
+        '垣垣垣垣垣垣垣垣土土垣垣垣垣垣垣垣垣垣垣',
+        ',,,,,,,,,,.........崖',
+        '崖..................崖',
+        'T.................TT',
+        'TTTTTTTTTTTTTTTTTTTT',
+      ],
+      onEnter: { flag: 'c8_fuchi', scene: 'c8_fuchi' },
+      inspect: { 垣: '低い石垣だ。その気になれば、誰でもまたげる。' },
+      events: [
+        { x: 0, y: 3, on: 'step', text: '来た道だ。' },
+        { x: 5, y: 4, sprite: 'gilman', when: f => f.c8_bond && !f.c8_dg },
+        ...[[6, 3, 'vfolk2'], [4, 3, 'vpink'], [12, 3, 'temeda'], [13, 4, 'mechi'], [14, 3, 'lda'], [11, 5, 'grignard'], [7, 5, 'boka']].map(([x, y, sprite]) => ({ x, y, sprite, when: f => f.c8_bond && !f.c8_dg })),
+      ],
+    },
+    dan: {
+      name: '段々畑', ch: 8, bgm: 'valley', v8: f => f.c8_dan && !f.c8_naka ? 'a1' : null,
+      grid: tiles8(Valley.SIDES.a1, { '#': '垣', '.': '土', w: '畝', G: '土' }),
+      events: [
+        { x: 7, y: 10, on: 'step', text: '来た道だ。……今は、下の町へ行こう。' },
+        { x: 7, y: 0, on: 'step', warp: { map: 'machi', x: 3, y: 9, dir: 'up' } },
+      ],
+    },
+    machi: {
+      name: '谷底の町', ch: 8, bgm: f => f.c8_kane ? 'night' : 'valley', sky: f => f.c8_kane ? 'night' : f.c8_hai ? 'dusk' : null, v8: f => f.c8_dan && !f.c8_naka ? 'a2' : null,
+      grid: tiles8(Valley.SIDES.a2, { '#': '家', '.': '敷', G: '口' }, { '0,4': '重', '0,5': '重', '0,6': '重', '11,0': '木', '12,0': '木' }),
+      passable: { 重: f => f.c8_tobira, 木: f => f.c8_tobira }, openTile: { 重: '敷', 木: '敷' },
+      blockedText: { 重: '大きな、重い戸だ。……押しても、びくともしない。', 木: '坂へ続く木戸だ。' },
+      events: [
+        { x: 3, y: 10, on: 'step', text: '段々畑のほうへ戻る道だ。……今は、先へ進もう。' },
+        { x: 7, y: 0, on: 'step', when: f => f.c8_dan && !f.c8_naka, scene: 'c8_naka' },
+        { x: 7, y: 0, on: 'bump', when: f => f.c8_hai, text: '仲人所の戸は、もう閉まっている。' },
+        { x: 6, y: 1, sprite: 'lda', on: 'bump', when: f => f.c8_naka && !f.c8_kane, text: 'LDA のじいさん「ええ夕方じゃのう。……六人、通っていったぞ」' },
+        ...[4, 5, 6].map((y, i) => ({ x: 0, y, on: 'step', when: f => f.c8_hai, warp: { map: 'kusa', x: 13, y: 2 + i, dir: 'left' } })),
+        ...[4, 5, 6].map(y => ({ x: 1, y, on: 'step', once: 'c8_to', when: f => f.c8_hai && !f.c8_to, scene: 'c8_to' })),
+        ...[11, 12].map(x => ({ x, y: 0, on: 'bump', when: f => f.c8_hai && !f.c8_kane, text: 'ふちへの坂だ。……まずは、テメダさんの宿を探そう。' })),
+        ...[11, 12].map(x => ({ x, y: 0, on: 'step', when: f => f.c8_kane, warp: { map: 'saka', x: 10, y: 9, dir: 'up' } })),
+        // 夜明け前：谷底まで逃げてきた人たち
+        ...[[2, 4, 'vfolk2'], [5, 6, 'vfolk3'], [9, 6, 'mechi']].map(([x, y, sprite], i) => ({ x, y, sprite, on: 'bump', when: f => f.c8_kane && !f.c8_bond, text: ['谷の人「空気が来るの。……上は、もう、あぶないの」', '谷の人「坂の途中で、動けなくなってる人たちがいるんだ」', 'メチマグ「黄色い灯の人が、だっこして下ろしてくれたの」'][i] })),
+      ],
+    },
+    nakodo: {
+      name: '仲人所', ch: 8, bgm: 'valley',
+      grid: ['板板板板板板板板板板板', '板棚棚棚間間間棚棚棚板', '板間間間間間間間間間板', '板間間机机机机机間間板', '板間間間間間間間間間板', '板間間間間間間間間間板', '板板板板板口板板板板板'],
+      inspect: { 棚: '名前の札が、ぎっしり並んでいる。どの札にも、「空席あり」と書いてある。', 机: '台帳だ。感じのよさそうな名前が、ずらりと並んでいる。' },
+      events: [
+        { x: 5, y: 2, sprite: 'gilman', when: f => !f.c8_bond },
+        { x: 5, y: 3, on: 'bump', scene: 'c8_gil' },
+        { x: 5, y: 6, on: 'step', text: '（ギルマンが、返事を待っている）' },
+      ],
+    },
+    yado1: {
+      name: 'テメダの宿', ch: 8, bgm: f => f.c8_kane ? 'night' : 'valley', sky: f => f.c8_kane || f.c8_hen || f.c8_yoru && !f.c8_ura ? 'night' : f.c8_yado && !f.c8_ura ? 'dusk' : null,
+      grid: ['板板板板口板板板板板板板板板板', '板階間間間間棚棚棚間間間間間板', '板間間間間間間間間間間間間間板', '板間間机机間間机机間間間間間板', '板間間間間間間間間間間間間間口', '板間間机机間間机机間間寝間寝板', '板間間間間間間間間間間間間間板', '板板板板板板板板板板板板板板板'],
+      inspect: { 寝: { rest: true, lines: ['少しだけ、横になった。', 'HP が全回復した。（セーブしました）'] }, 棚: '皿と、カップの棚だ。水さしは、ひとつもない。', 机: '食卓だ。電灯の光で、皿がぴかぴかしている。' },
+      events: [
+        { x: 1, y: 1, on: 'bump', when: f => !f.c8_hen, text: '2 階へ上がる階段だ。' },
+        { x: 1, y: 1, on: 'step', when: f => f.c8_hen && !f.c8_kara, warp: { map: 'yado2', x: 6, y: 3, dir: 'left' } },
+        { x: 1, y: 1, on: 'bump', when: f => f.c8_kane, text: '2 階は、しんとしている。' },
+        { x: 4, y: 0, on: 'step', when: f => f.c8_hen && !f.c8_kara, warp: { map: 'hiroma', x: 3, y: 5, dir: 'up' } },
+        { x: 4, y: 0, on: 'bump', when: f => !f.c8_hen || f.c8_kara, text: f => f.c8_kane ? '広間には、もう誰もいない。' : '裏庭に面した広間だ。……6 人組の部屋らしい。' },
+        { x: 14, y: 4, on: 'bump', when: f => !f.c8_hen, text: '外は、もう暗くなる。……今日は、ここに泊まろう。' },
+        { x: 14, y: 4, on: 'bump', when: f => f.c8_hen && !f.c8_kara, text: '出ていく前に、広間の前を通ろう。……6 人の明かりが、気になる。' },
+        { x: 14, y: 4, on: 'step', when: f => f.c8_kane, warp: { map: 'kusa', x: 8, y: 9, dir: 'right' } },
+        { x: 7, y: 2, sprite: 'temeda', on: 'bump', when: f => f.c8_yado && !f.c8_ura, text: 'テメダ「まんなかの席が、あいてるよ。ごはんにしよう」' },
+        // 食堂の人たち：炭素と、リチウムやマグネシウムの相方
+        ...[[3, 2, 'vfolk2'], [4, 4, 'vpink'], [8, 4, 'vfolk3'], [9, 5, 'mechi']].map(([x, y, sprite], i) => ({ x, y, sprite, on: 'bump', when: f => f.c8_yado && !f.c8_ura, text: ['谷の人「相方が、どんどんよそってくれるの。……もう、おなかいっぱい」', '谷の人「マグネシウムの人は、気前がいいの。止めないと、ずっとよそってる」', '谷の人「もらってばかりでね。誰かに、分けたくてしかたないんだ」', 'メチマグ「おかわり！ ……あ、もう来た」'][i] })),
+        { x: 6, y: 3, sprite: 'buchi6', when: f => f.c8_yoru && !f.c8_ura },
+        ...[5, 6].map(x => ({ x, y: 4, on: 'step', when: f => f.c8_yado && !f.c8_yoru, scene: 'c8_buchi' })),
+        ...[5, 6].map(x => ({ x, y: 4, on: 'bump', when: f => f.c8_yoru && !f.c8_ura, scene: 'c8_buchi' })),
+      ],
+    },
+    yado2: {
+      name: 'テメダの宿・2 階', ch: 8, bgm: 'valley', sky: () => 'night',
+      grid: ['板板板窓板板板板板', '板寝間間間机間間板', '板間間間間間間間板', '板間間間間間間階板', '板板板板板板板板板'],
+      inspect: { 机: '便箋が 1 枚。……最後の 1 行は、まだ書いていない。', 窓: '広間の明かりは、もう消えている。山のふちが、黒く見える。', 寝: '寝ていない。……眠くも、ない。' },
+      events: [
+        { x: 7, y: 3, on: 'step', warp: { map: 'yado1', x: 2, y: 1, dir: 'right' } },
+        { x: 5, y: 2, sprite: 'temeda', when: f => f.c8_hen && !f.c8_neru },
+      ],
+    },
+    hiroma: {
+      name: '宿の広間と裏庭', ch: 8, bgm: f => f.c8_hen ? null : 'valley', sky: f => f.c8_hen ? 'night' : null, v8: f => f.c8_ura && !f.c8_urad ? 'b1' : null, v8L: 'b1',
+      grid: tiles8(Valley.SIXES.b1, { '#': '垣', '.': '草', E: '草' }, { '3,6': '口', '2,4': '机', '2,5': '机' }, 7),
+      onEnter: { flag: 'c8_kara', when: f => f.c8_hen, scene: 'c8_kara' },
+      events: [
+        { x: 3, y: 6, on: 'step', when: f => f.c8_hen, text: '食堂へ戻る戸だ。' },
+      ],
+    },
+    kusa: {
+      name: '草地と宿の庭', ch: 8, bgm: f => f.c8_kane ? 'night' : 'valley', sky: f => f.c8_kane ? 'night' : f.c8_hai ? 'dusk' : null, v8: f => f.c8_kusa && !f.c8_tobira ? 'b2' : null, v8L: 'b2',
+      grid: tiles8(Valley.SIXES.b2, { '#': '垣', '.': '草', D: '草', a: '草' }, { '7,9': '階' }),
+      events: [
+        ...[2, 3, 4].map((y, i) => ({ x: 14, y, on: 'step', when: f => f.c8_hai, warp: { map: 'machi', x: 1, y: 4 + i, dir: 'right' } })),
+        { x: 7, y: 9, on: 'bump', when: f => f.c8_hai && !f.c8_kane, text: '宿の戸口だ。……2 階の窓に、黄色い明かりがともっている。' },
+        { x: 7, y: 9, on: 'step', when: f => f.c8_kane, warp: { map: 'yado1', x: 13, y: 4, dir: 'left' } },
+        { x: 10, y: 8, sprite: 'cart8', on: 'bump', when: f => f.c8_hai && !f.c8_hen, scene: f => f.c8_kuruma ? 'c8_kuruma2' : 'c8_kuruma' },
+        { x: 9, y: 9, sprite: 'temeda', on: 'bump', when: f => f.c8_hai && !f.c8_hen, scene: f => f.c8_kuruma ? 'c8_kuruma2' : 'c8_kuruma' },
+        { x: 12, y: 9, sprite: 'boka', on: 'bump', when: f => f.c8_kuruma && !f.c8_kane, scene: 'c8_niwa' },
+      ],
+    },
+    saka: {
+      name: 'ふちへの坂', ch: 8, bgm: f => f.c8_kane ? null : 'valley', sky: f => f.c8_kane ? 'night' : null, v8: f => f.c8_saka && !f.c8_hai0 ? 'b3' : f.c8_kane && !f.c8_ue ? 'a3' : null, v8L: 'b3',
+      grid: tiles8(Valley.SIXES.b3, { '#': '崖', '.': '土', E: '土', D: '土', a: '土', b: '土' }),
+      onEnter: { flag: 'c8_saka2', when: f => f.c8_kane, scene: 'c8_saka2' },
+      events: [
+        ...[10, 11].map(x => ({ x, y: 10, on: 'step', when: f => f.c8_kane, warp: { map: 'machi', x: x + 1, y: 1, dir: 'down' } })),
+        ...[10, 11].map(x => ({ x, y: 0, on: 'step', when: f => f.c8_kane, warp: { map: 'muko', x: x - 2, y: 8, dir: 'up' } })),
+      ],
+    },
+    muko: {
+      name: '向こう側のふち', ch: 8, bgm: f => f.c8_flo ? 'valley' : null, sky: f => f.c8_flo ? 'dawn' : f.c8_kane ? 'night' : null,
+      grid: [
+        '崖崖崖崖崖崖崖崖崖崖崖崖崖崖崖崖崖',
+        '崖礫礫礫礫礫礫焦焦焦礫礫礫礫礫礫崖',
+        '崖礫礫礫礫礫焦焦焦焦焦礫礫礫礫礫崖',
+        '崖礫礫礫礫礫礫焦焦焦礫礫礫礫礫礫崖',
+        '崖礫礫礫礫礫礫礫礫礫礫礫礫礫礫礫崖',
+        '垣垣垣穴垣穴垣垣垣垣垣穴垣穴垣垣垣',
+        '崖土土土土土土土土土土土土土土土崖',
+        '崖土土土土土土土土土土土土土土土崖',
+        '崖崖土土土土土土土土土土土土土崖崖',
+        '崖崖崖崖崖崖崖崖土土崖崖崖崖崖崖崖',
+      ],
+      onEnter: { flag: 'c8_ue', when: f => f.c8_kane, scene: 'c8_ue' },
+      // 石垣は、用のあるときだけまたぐ
+      passable: { 垣: f => f.c8_hai0 && !f.c8_hai || f.c8_win && !f.c8_yon },
+      blockedText: { 垣: f => f.c8_win ? '石垣の外は、空気だ。……今は、中にいよう。' : '低い石垣だ。' },
+      // 風穴：昼は栓がしてある。夜、6 人が内側から押し出す。戻した栓は、c8_k の番号で数える
+      paint: (g, T, f) => PLUGS.forEach((x, i) => { if (!f.c8_kane || f['c8_k' + i] || f.c8_yon) Sprites.drawChar(g, 'plug8', x * T, 5 * T, T); }),
+      paintKey: f => 'p' + PLUGS.map((x, i) => !f.c8_kane || f['c8_k' + i] || f.c8_yon ? 1 : 0).join(''),
+      events: [
+        ...[8, 9].map(x => ({ x, y: 9, on: 'step', text: '坂へ戻る道だ。……今は、ここでやることがある。' })),
+        { x: 8, y: 2, sprite: 'ash8', on: 'bump', when: f => f.c8_hai0 && !f.c8_hai, scene: 'c8_hai' },
+        { x: 14, y: 2, sprite: 'aoFire', when: f => f.c8_hai0 && !f.c8_hai || f.c8_kane && !f.c8_fg },
+        { x: 6, y: 6, sprite: 'cart8', when: f => f.c8_tm && !f.c8_hai },
+        { x: 7, y: 6, sprite: 'temeda', when: f => f.c8_tm && !f.c8_hai },
+        { x: 5, y: 7, sprite: 'buchi6', on: 'bump', when: f => f.c8_hai0 && !f.c8_hai, text: ['ブチリチ「見てきて」', 'ブチリチ「わたしたちの、かわりに」'] },
+        { x: 8, y: 6, sprite: f => f.c8_win ? 'buchi6b' : 'buchi6', on: 'bump', when: f => f.c8_ue && !f.c8_fg, scene: f => f.c8_win ? 'c8_kesu' : 'c8_sai' },
+        // 外に転がっている、栓の石
+        ...PLUGS.map((x, i) => ({ x, y: 4, sprite: 'plug8', on: 'bump', plug: i, when: f => f.c8_kane && !f['c8_k' + i] && !f.c8_yon })),
+        ...PLUGS.map((x, i) => ({ x, y: 3, sprite: 'mate8', when: f => f.c8_yon && !f.c8_fg && !f['c8_k' + i] })),
+        { x: 8, y: 4, sprite: 'phlog', when: f => f.c8_fg && !f.c8_flo },
+        { x: 5, y: 7, sprite: f => f.c8_wa ? 'buchi3' : 'buchi6b', on: 'bump', when: f => f.c8_fg && !f.c8_bond, scene: f => f.c8_wa ? 'c8_wa2' : 'c8_wa' },
+        { x: 3, y: 7, sprite: 'temeda', on: 'bump', when: f => f.c8_wa && !f.c8_bond, text: 'テメダ「あっちで、待ってるよ。……あんたの番さ」' },
+        { x: 11, y: 7, sprite: 'mate8', on: 'bump', when: f => f.c8_fg && !f.c8_bond, scene: f => f.c8_wa ? 'c8_samishi' : 'c8_mada' },
+      ],
+    },
   };
 
-  return { MAPS, pillarsLit, goalOf, EXTRACT, CHAIN, SLOPE, RAFT, RAFTS, LAMP };
+  return { MAPS, PLUGS, pillarsLit, goalOf, EXTRACT, CHAIN, SLOPE, RAFT, RAFTS, LAMP };
 })();

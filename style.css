@@ -334,6 +334,10 @@ body.in-game .about { display: none; }
 }
 .raft-fig figure { margin: 0; text-align: center; min-width: 0; }
 .raft-fig figcaption { font-size: 13px; margin-top: 2px; }
+/* 谷の仕掛けの説明：左に絵、右に文 */
+.val-fig figure { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.val-fig canvas { display: block; flex: 0 0 auto; width: 160px; max-width: 45%; height: auto; border-radius: 6px; }
+.val-fig figcaption { flex: 1; font-size: 15px; line-height: 1.6; }
 .log-who { color: var(--accent); font-size: 13px; }
 .log-narr { color: #d6d9e6; }
 .log-choice { color: #8fd3ff; }
