@@ -63,7 +63,9 @@ const I18N = (() => {
   // tools/lang_pages.py の題名と同じ（検索結果に出る題名）
   const TITLE = { ja: 'CarbonRPG — 炭素の勇者｜有機化学のクイズ RPG', en: 'CarbonRPG — Hero of Carbon | Organic Chemistry Quiz RPG', zh: 'CarbonRPG — 碳之勇者｜有机化学答题 RPG', ko: 'CarbonRPG — 탄소의 용사 | 유기화학 퀴즈 RPG' };
   const HTML_LANG = { zh: 'zh-Hans' };
-  function showLang() { document.documentElement.lang = HTML_LANG[lang] || lang; if (document.getElementById('app')) document.title = TITLE[lang] || TITLE.ja; }
+  // 下の紹介文（.about）は、ページごとにその言語で書いてある。ほかの言語を選んだら隠す
+  const PAGE = LANGS[forced] ? forced : 'ja';
+  function showLang() { if (typeof document === 'undefined') return; const ab = document.querySelector('.about'); if (ab) ab.hidden = lang !== PAGE; document.documentElement.lang = HTML_LANG[lang] || lang; if (document.getElementById('app')) document.title = TITLE[lang] || TITLE.ja; }
   showLang();
   // 漢字・かな・ハングルの言語（1 文字に詰まっているので、会話の文字送りを遅くする）
   return { LANGS, add, tr, T, say, scene, skipQ, qv, setLang, packs, get lang() { return lang; }, get cjk() { return lang === 'ja' || lang === 'zh' || lang === 'ko'; } };

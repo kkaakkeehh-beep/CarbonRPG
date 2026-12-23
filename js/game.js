@@ -174,7 +174,7 @@
     const node = i => {
       const c = party[i] ? comp(party[i]) : null, [x, y] = P[i];
       if (!c) return `<g><circle cx="${x}" cy="${y}" r="20" fill="#000" stroke="#666" stroke-dasharray="4 3" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" fill="#666" font-size="${tr('空').length > 2 ? 10 : 14}">${tr('空')}</text></g>`;
-      return `<g data-act="unbond" data-arg="${i}" style="cursor:pointer;color:${c.color}"><circle cx="${x}" cy="${y}" r="21" fill="#000" stroke="currentColor" stroke-width="2.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" fill="currentColor" font-size="${c.group.length > 3 ? 10 : 13}">${c.group}</text></g>`;
+      return `<g class="unbond" data-act="unbond" data-arg="${i}" style="cursor:pointer;color:${c.color}"><circle cx="${x}" cy="${y}" r="21" fill="#000" stroke="currentColor" stroke-width="2.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" fill="currentColor" font-size="${c.group.length > 3 ? 10 : 13}">${c.group}</text></g>`;
     };
     return `<svg class="hero" viewBox="0 0 220 220" width="${size}" height="${size}" role="img" aria-label="${T('カーボと4つの結合')}">
       ${[0, 1, 2, 3].map(bond).join('')}
@@ -394,10 +394,16 @@
   }
 
   function vDiff() {
+    // セーブがあるときは、消す前に確かめる
+    const s = UI.diffAsk && loadSave();
+    if (s) return `<h2 class="screen-title">${T('はじめから')}</h2>
+      ${win(`<p class="center">${T('いまのセーブデータ（第 {0} 章・Lv{1}）は消えます。はじめから遊びますか？', s.ch || 1, s.lv || 1)}</p>
+        <div class="center"><button class="btn" data-act="newGame">${T('もどる')}</button><button class="btn bad-btn" data-act="pickDiff" data-arg="${UI.diffAsk}">${T('消して、はじめから遊ぶ')}</button></div>`)}`;
     return `<h2 class="screen-title">${T('難易度を選ぶ')}</h2>
       <p class="center dim small">${T('バトルで出る問題の難しさが変わります。あとから変えることはできません。')}</p>
       <div class="diff-list">${[1, 2, 3, 4].map(d => `<button class="diff-btn" data-act="pickDiff" data-arg="${d}">
-        <span class="diff-name">${tr(Questions.DIFFS[d].name)}</span><span class="small dim">${tr(Questions.DIFFS[d].desc)}</span></button>`).join('')}</div>`;
+        <span class="diff-name">${tr(Questions.DIFFS[d].name)}</span><span class="small dim">${tr(Questions.DIFFS[d].desc)}</span></button>`).join('')}</div>
+      <div class="center"><button class="btn" data-act="toTitle">${T('もどる')}</button></div>`;
   }
 
   // ---- 開発者用：章を選んで始める（タイトルのロゴを 2 秒以内に 5 回タップ） ----
@@ -466,6 +472,7 @@
     <div class="party-grid">
       ${win(`<div class="hero-wrap">${heroSvg(UI.pick)}</div>
         <p class="center">${T('{0}/4 結合', UI.pick.length)}</p>
+        ${UI.pick.length ? `<p class="center small dim">${T('丸を押すと、その仲間を外せる')}</p>` : ''}
         ${cfg ? `<p class="center big-cfg">(${cfg})-${tr('カーボ')}</p><p class="center small">${heroFormula(UI.pick)}</p><p class="center small accent">${trait}</p>
           ${UI.swap ? `<p class="center small dim">${T('カーボの向き（{0}）は変わらない。逆の向きになる並びのときは、くさびと破線の仲間が自動で入れ替わる。', S.cfg)}</p>`
             : `<div class="center"><button class="btn" data-act="swap">${T('くさびと破線を入れ替える（R/S 反転）')}</button></div>`}`
@@ -473,7 +480,7 @@
       <div>
         <div class="comp-list">${list}</div>
         <p class="small dim">${T('仲間の技は、バトルごとに使える。レベルが上がるたびに、強化する技を 1 つ選べる。')}${UI.swap ? T('外した仲間の技のレベルは、そのまま残る。') : ''}</p>
-        <div class="center">${done}</div>
+        <div class="center party-done">${done}</div>
       </div>
     </div>`;
   }
@@ -706,7 +713,7 @@
         <span class="small dim">${T('{0}。技「{1}」: {2}', tr(c.role), tr(c.skill.name), tr(c.skill.lv[0].desc))}</span></span>
         <button class="btn small-btn" data-act="buyComp" data-arg="${c.id}" ${S.money >= priceOf(c) ? '' : 'disabled'}>${T('迎える')}</button></li>`).join('');
     return `<div class="menu win">
-      <h3>${esc(tr(UI.shopInfo.name))}</h3>
+      <div class="menu-head"><h3>${esc(tr(UI.shopInfo.name))}</h3><button class="btn small-btn" data-act="closeShop">${T('とじる')}</button></div>
       <p class="small">${esc(tr(UI.shopInfo.line))}</p>
       <p>${T('研究費 {0}', `<b class="accent">${yen(S.money)}</b>`)}</p>
       <ul class="shop-list">${rows}</ul>
@@ -1856,6 +1863,15 @@
     const bob = reduceMotion ? 0 : Math.round(Math.sin(performance.now() / 180) * 2);
     for (const [mp, x, y] of g.at) {
       if (mp !== S.map || (x === S.x && y === S.y)) continue;
+      // 画面の外にあるときは、画面の端に、その方向を向いた矢印を出す
+      const px = (x - camX + 0.5) * TILE, py = (y - camY + 0.5) * TILE;
+      if (px < 0 || px > cv.width || py < 0 || py > cv.height) {
+        const M = 18, ex = Math.min(cv.width - M, Math.max(M, px)), ey = Math.min(cv.height - M, Math.max(M, py));
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.atan2(py - ey, px - ex)); ctx.translate(bob, 0);
+        ctx.beginPath(); ctx.moveTo(-7, -9); ctx.lineTo(9, 0); ctx.lineTo(-7, 9); ctx.closePath();
+        ctx.fillStyle = '#ffd75e'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#3a2a00'; ctx.stroke(); ctx.restore();
+        continue;
+      }
       // 画面のいちばん上の行（村の北の門など）でも矢印が見えるように、上端で止める
       const cx = (x - camX) * TILE + TILE / 2, ty = Math.max(10, (y - camY) * TILE - 6) + bob;
       ctx.beginPath(); ctx.moveTo(cx - 6, ty - 8); ctx.lineTo(cx + 6, ty - 8); ctx.lineTo(cx, ty); ctx.closePath();
@@ -2044,7 +2060,7 @@
     if (B.queue) { const id = B.queue.shift(); return Questions.LIST.find(q => q.id === id); }
     // 決まった順に出す段階（ボーカの最後の出題）
     const sg = stageOf(B, ENEMIES[B.key]);
-    if (sg.queue) { if (!B.squeue) B.squeue = [...sg.queue]; const id = B.squeue.shift(); return Questions.LIST.find(q => q.id === id); }
+    if (sg.queue) { if (!B.squeue) { B.squeue = [...sg.queue]; B.hp = Math.max(B.hp, B.squeue.length); } const id = B.squeue.shift(); return Questions.LIST.find(q => q.id === id); }
     const pool = questionPool(B);
     // いまの難易度の問題を優先し、未出題のものから選ぶ
     let cand = pool.filter(q => !S.used[q.id] && q.diff === S.diff);
@@ -2155,7 +2171,7 @@
       if (sg.def) dmg = Math.max(1, Math.round(dmg * sg.def));   // 6 人の輪のあいだは固い
       if (E.fixedDmg) dmg = E.fixedDmg;
       // 決まった順の段階は、残りの問題で HP をちょうど使いきる（最後の問いで 0 になる）
-      if (sg.queue) { const rem = (B.squeue ? B.squeue.length : 0) + 1; dmg = rem <= 1 ? B.hp : Math.floor(B.hp / rem); }
+      if (sg.queue) { const rem = (B.squeue ? B.squeue.length : 0) + 1; dmg = rem <= 1 ? B.hp : Math.max(1, Math.floor(B.hp / rem)); }
       B.streak++; B.missStreak = 0;
       // 最後に決まった順の段階があるボスは、その段階に入るまで HP が 0 にならない
       const lastQ = E.stages && E.stages[E.stages.length - 1].queue;
@@ -2303,28 +2319,32 @@
     if (B.state !== 'q' || !(B.uses[id] > 0)) return;
     const c = comp(id), sk = c.skill.id, L = skillAt(id);
     if (sk === 'heal' && S.hp >= S.maxHp) return flash(T('HP は満タンだ'));
+    // もう効いている技や、消す選択肢がないときは、回数を減らさない（〈脱離〉は港で 2 回使える）
+    if (sk === 'power' && B.power || sk === 'retry' && B.retry || sk === 'drain' && B.drain) return flash(T('{0}の「{1}」は、もう効いている', tr(c.name), tr(c.skill.name)), 'bad');
+    if (sk === 'fifty' && !wrongLeft().length) return flash(T('間違いの選択肢は、もう残っていない'), 'bad');
     B.uses[id]--;
-    flash(T('{0}の「{1}」！ {2}', tr(c.name), tr(c.skill.name), tr(L.desc)));
+    // 悪臭の 2 回目は、半分の強さで重なる
+    const more = sk === 'stink' && B.stink ? Math.ceil(L.v / 2) : 0;
+    flash(more ? T('{0}の「{1}」！ 敵の攻撃力が、さらに {2} 下がった', tr(c.name), tr(c.skill.name), more) : T('{0}の「{1}」！ {2}', tr(c.name), tr(c.skill.name), tr(L.desc)));
     if (sk === 'heal') { S.hp = Math.min(S.maxHp, S.hp + L.v); Sound.se('heal'); UI.fx.push({ t: 'heroHeal', v: L.v }); }
     else Sound.se('blip');
     if (sk === 'power') B.power = L.v;
-    if (sk === 'stink') B.stink = Math.max(B.stink, L.v);
+    if (sk === 'stink') B.stink += more || L.v;
     if (sk === 'guard') { B.guard++; B.dr = Math.max(B.dr, L.v); }
     if (sk === 'time') { B.timeLeft += L.v; B.timeCap = Math.max(B.timeCap, B.timeLeft); }
     if (sk === 'retry') { B.retry = true; if (L.t) { B.timeLeft += L.t; B.timeCap = Math.max(B.timeCap, B.timeLeft); } }
-    if (sk === 'drain') B.drain = Math.max(B.drain || 0, L.v);
+    if (sk === 'drain') B.drain = L.v;
     if (sk === 'fifty') { removeWrong(L.v); if (L.t) { B.timeLeft += L.t; B.timeCap = Math.max(B.timeCap, B.timeLeft); } }
     render();
   }
-  function removeWrong(n) {
-    const B = UI.battle;
-    const wrong = shuffle([0, 1, 2, 3].filter(i => i !== B.q.a && !B.removed.has(i)));
-    wrong.slice(0, n).forEach(i => B.removed.add(i));
-  }
+  // まだ消えていない、間違いの選択肢
+  const wrongLeft = () => { const B = UI.battle; return [0, 1, 2, 3].filter(i => i !== B.q.a && !B.removed.has(i)); };
+  function removeWrong(n) { shuffle(wrongLeft()).slice(0, n).forEach(i => UI.battle.removed.add(i)); }
   function useItem(id) {
     const B = UI.battle, it = ITEMS[id];
     if (B.state !== 'q' || !S.items[id]) return;
     if (it.heal) { if (S.hp >= S.maxHp) return; S.hp = Math.min(S.maxHp, S.hp + it.heal); Sound.se('heal'); UI.fx.push({ t: 'heroHeal', v: it.heal }); }
+    if (id === 'book' && !wrongLeft().length) return flash(T('間違いの選択肢は、もう残っていない'), 'bad');
     if (id === 'book') { removeWrong(1); Sound.se('blip'); }
     flash(T('{0}を使った！ {1}', tr(it.name), tr(it.desc)));
     S.items[id]--;
@@ -2335,6 +2355,8 @@
     document.querySelectorAll('.toast').forEach(t => t.remove());
     const el = document.createElement('div');
     el.className = `toast ${cls}`; el.textContent = tr(text);
+    const bar = UI.screen === 'battle' && document.querySelector('.hero-bar'), r = bar && bar.getBoundingClientRect();
+    if (r && r.top < innerHeight && r.bottom > innerHeight - 60) el.style.bottom = `${Math.round(innerHeight - r.top + 8)}px`;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 2200);
   }
@@ -2869,7 +2891,7 @@
   // 第 7 章のあいだは、〈脱離〉を外せない
   const held7 = id => { if (!UI.swap || !in7() || id !== leaveId() || !UI.pick.includes(id)) return false; Sound.se('ng'); flash(T('いまは、{0}とつないだ手を、はずしたくない。', tr(comp(id).name)), 'bad'); return true; };
   const actions = {
-    newGame() { UI.screen = 'diff'; render(); },
+    newGame() { UI.diffAsk = 0; UI.screen = 'diff'; render(); },
     lang(l) { I18N.setLang(l); Sound.se('blip'); render(); },
     devTap() {
       const now = Date.now();
@@ -2894,6 +2916,7 @@
     devStart(n) {
       n = +n;
       if (n === 1) {
+        UI.diffAsk = +UI.dev.diff;   // 開発者メニューからは、確かめない
         actions.pickDiff(UI.dev.diff);
         // 第 1 章は、このあと仲間を選ぶ。レベルを決めた仲間を選べば、そのレベルではじまる
         if (UI.dev.money != null) S.money = UI.dev.money;
@@ -2923,6 +2946,8 @@
       enterScene();
     },
     pickDiff(d) {
+      if (UI.diffAsk !== +d && loadSave()) { UI.diffAsk = +d; return render(); }
+      UI.diffAsk = 0;
       S = freshState(+d); clearLog();
       try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 何もしない */ }
       UI.screen = 'world';
@@ -2985,7 +3010,7 @@
     menu() { if (UI.help) return actions.raftHelp(); if (!UI.menu && (UI.scene || UI.msg || UI.shop || UI.choice || !settle())) return; UI.menu = !UI.menu; Sound.se('blip'); renderOverlay(); },
     drink(id) {
       const it = ITEMS[id];
-      if (S.items[id] > 0 && it.heal && S.hp < S.maxHp) { S.items[id]--; S.hp = Math.min(S.maxHp, S.hp + it.heal); Sound.se('heal'); refreshHud(); renderOverlay(); }
+      if (S.items[id] > 0 && it.heal && S.hp < S.maxHp) { S.items[id]--; S.hp = Math.min(S.maxHp, S.hp + it.heal); Sound.se('heal'); save(); refreshHud(); renderOverlay(); }
     },
     buy(id) {
       const it = ITEMS[id];
@@ -3117,11 +3142,11 @@
   const KEYDIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
   window.addEventListener('keydown', e => {
     // タイトル：上下キーでメニューを選び、Enter で決める（決定はボタンの標準の動き）
-    if (UI.screen === 'title' && ['ArrowUp', 'ArrowDown', 'w', 's'].includes(e.key)) {
+    if (UI.screen === 'title' && ['up', 'down'].includes(KEYDIR[e.key])) {
       const bs = [...document.querySelectorAll('.title-menu .tbtn')];
       if (!bs.length) return;
       e.preventDefault();
-      const i = bs.indexOf(document.activeElement), d = ['ArrowUp', 'w'].includes(e.key) ? -1 : 1;
+      const i = bs.indexOf(document.activeElement), d = KEYDIR[e.key] === 'up' ? -1 : 1;
       bs[(i < 0 ? 0 : i + d + bs.length) % bs.length].focus();
       Sound.se('blip');
       return;
@@ -3143,7 +3168,7 @@
     // ログを開いているあいだ：上下キーで読み進め、ほかのキーで閉じる
     if (UI.log || UI.help) {
       const el = document.getElementById('log');
-      if (['ArrowUp', 'ArrowDown', 'w', 's'].includes(e.key)) { e.preventDefault(); if (el) el.scrollTop += ['ArrowUp', 'w'].includes(e.key) ? -60 : 60; }
+      if (['up', 'down'].includes(KEYDIR[e.key])) { e.preventDefault(); if (el) el.scrollTop += KEYDIR[e.key] === 'up' ? -60 : 60; }
       else if (['Enter', ' ', 'z', 'Z', 'x', 'X', 'Escape', 'l', 'L'].includes(e.key)) { e.preventDefault(); if (!e.repeat) UI.help ? actions.raftHelp() : actions.log(); }
       return;
     }
