@@ -44,6 +44,14 @@ const Sound = (() => {
     s.buffer = buf; g.gain.value = vol;
     s.connect(g); g.connect(master); s.start(t);
   }
+  // 帯をしぼった雑音（草をふむ音、火の音、氷が割れる音）
+  function hiss(f, dur, vol) {
+    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = buf; l.type = 'bandpass'; l.frequency.value = f; g.gain.value = vol;
+    s.connect(l); l.connect(g); g.connect(master); s.start();
+  }
   const seq = (notes, step, opt) => { const t0 = ac.currentTime; notes.forEach((n, i) => n && tone(freq(n), t0 + i * step, step * 1.6, opt)); };
 
   // ---- 効果音 ----
@@ -62,6 +70,15 @@ const Sound = (() => {
     win: () => seq(['G5', 'G5', 'G5', 'C6', null, null, 'B5', 'C6'], 0.11, { vol: 0.18 }),
     lose: () => seq(['E5', 'D5', 'C5', 'B4', 'A4'], 0.18, { type: 'triangle', vol: 0.22 }),
     clear: () => seq(['C5', 'E5', 'G5', 'C6', 'E6', 'G6', null, 'E6', 'G6', 'C7'], 0.12, { vol: 0.18 }),
+    // 第 10 章「火の先まわり」：草を切る・氷をふむ・氷が割れる・火をもらう・火が消える・空の火の合図・落ちる・屋根の火を消す・かまどに火が入る
+    cut: () => hiss(3200, 0.07, 0.4), step10: () => hiss(5200, 0.05, 0.35),
+    crack: () => { hiss(1500, 0.12, 0.55); tone(240, ac.currentTime, 0.1, { type: 'triangle', vol: 0.2, slide: 0.4 }); },
+    take: () => { hiss(900, 0.2, 0.5); tone(330, ac.currentTime, 0.18, { type: 'triangle', vol: 0.3, slide: 2 }); },
+    gone: () => tone(420, ac.currentTime, 0.3, { type: 'triangle', vol: 0.28, slide: 0.35 }),
+    warn: () => { const t = ac.currentTime; tone(880, t, 0.09, { vol: 0.16 }); tone(880, t + 0.14, 0.09, { vol: 0.16 }); },
+    land: () => { tone(150, ac.currentTime, 0.28, { type: 'sine', vol: 0.7, slide: 0.3 }); hiss(700, 0.3, 0.8); },
+    save: () => { hiss(2200, 0.25, 0.7); tone(520, ac.currentTime, 0.16, { type: 'triangle', vol: 0.32, slide: 2 }); },
+    stove: () => seq(['G4', 'B4', 'D5'], 0.1, { type: 'triangle', vol: 0.28 }),
   };
   function se(name) { if (ac && !muted && SE[name]) SE[name](); }
 
@@ -142,6 +159,19 @@ const Sound = (() => {
       bass: T(`
       E2 . B2 . . . E2 .  A2 . E3 . . . A2 .  E2 . B2 . . . E2 .  C3 . G2 . . . C3 .
       A2 . E3 . . . A2 .  G2 . D3 . . . G2 .  C3 . G2 . . . C3 .  B1 . F#2 . . . B1 .`) },
+    // 第 10 章：燃える空の下（夜の町・岬）と、火の先まわり
+    sora: { bpm: 72, lead: T(`
+      A4 . . . C5 . . .  E5 . . . D5 . C5 .  B4 . . . D5 . . .  C5 . B4 . A4 . . .
+      F4 . . . A4 . . .  C5 . . . B4 . A4 .  G#4 . . . B4 . . .  A4 . . . . . . .`),
+      bass: T(`
+      A2 . E3 . . . E3 .  F2 . C3 . . . C3 .  G2 . D3 . . . D3 .  A2 . E3 . . . E3 .
+      D2 . A2 . . . A2 .  F2 . C3 . . . C3 .  E2 . B2 . . . B2 .  A2 . E3 . . . . .`) },
+    hashiru: { bpm: 148, lead: T(`
+      A4 . C5 A4 E5 . D5 C5  B4 . D5 B4 G5 . E5 D5  C5 . E5 C5 A5 . G5 E5  F5 E5 D5 C5 B4 . G#4 .
+      A4 . C5 A4 E5 . D5 C5  D5 . F5 D5 A5 . F5 D5  E5 . G#5 E5 B5 . A5 G#5  A5 . E5 . A4 . . .`),
+      bass: T(`
+      A2 A3 A2 A3 A2 A3 A2 A3  G2 G3 G2 G3 G2 G3 G2 G3  F2 F3 F2 F3 F2 F3 F2 F3  E2 E3 E2 E3 E2 E3 E2 E3
+      A2 A3 A2 A3 A2 A3 A2 A3  D2 D3 D2 D3 D2 D3 D2 D3  E2 E3 E2 E3 E2 E3 E2 E3  A2 A3 A2 A3 A2 A3 A2 .`) },
     battle: { bpm: 152, lead: T(`
       E5 E5 G5 E5 B5 . A5 G5  F#5 F#5 A5 F#5 D6 . B5 A5  E5 E5 G5 E5 B5 . C6 B5  A5 G5 F#5 D5 E5 . . .`),
       bass: T(`

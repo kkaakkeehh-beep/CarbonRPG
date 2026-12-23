@@ -76,6 +76,7 @@
   <script src="js/sprites.js"></script>
   <script src="js/valley.js"></script>
   <script src="js/mine.js"></script>
+  <script src="js/fire.js"></script>
   <script src="js/maps.js"></script>
   <script src="js/story.js"></script>
   <script src="js/sound.js"></script>
@@ -269,7 +270,9 @@
     const c8Steps = c8Order.map((_, i) => Object.fromEntries([...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order, ...c8Order.slice(0, i + 1)].map(k => [k, true])));
     const c9Order = ['clear8', 'ch9', 'c9_ko', 'c9_ageta', 'c9_go', 'c9_iri', 'c9_hakari', 'c9_tate', 'c9_nobo', 'c9_okuri', 'c9_kaze', 'c9_a1', 'c9_dia', 'c9_sen', 'c9_yu', 'c9_yak', 'c9_yoru', 'c9_roji', 'c9_shime', 'c9_kie', 'c9_te', 'c9_b1', 'c9_b2', 'c9_ake', 'c9_itta', 'c9_tei', 'c9_lv', 'c9_atsu', 'c9_a2', 'c9_imi', 'c9_a3in', 'c9_a3', 'c9_happa', 'c9_karui', 'c9_sayo', 'c9_kabe', 'c9_deta', 'c9_flo', 'c9_kuru', 'c9_kaeri', 'c9_moto', 'c9_kura', 'c9_boss'];
     const c9Steps = c9Order.map((_, i) => Object.fromEntries([...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order, ...c8Order, ...c9Order.slice(0, i + 1)].map(k => [k, true])));
-    const flagSets = [{}, flagsAll, { ...flagsAll, night: true }, { night: true }, { c2_lens: true }, { c2_clue2: true }, ...c3Steps, ...c4Steps, ...c5Steps, ...c6Steps, ...c7Steps, ...c8Steps, ...c9Steps];
+    const c10Order = ['clear9', 'ch10', 'c10_kita', 'c10_sui', 'c10_pier', 'c10_tika', 'c10_jar', 'c10_otsu', 'c10_shoko', 'c10_yoru', 'c10_nige', 'c10_kai', 'c10_deru', 'c10_i1', 'c10_f1', 'c10_i2', 'c10_f2', 'c10_i3', 'c10_f3', 'c10_chaya', 'c10_i4', 'c10_f4', 'c10_i5', 'c10_f5', 'c10_ue', 'c10_graf', 'c10_misaki', 'c10_note', 'c10_kane', 'c10_umi', 'c10_ko', 'c10_i6', 'c10_f6', 'c10_i7', 'c10_f7', 'c10_man', 'c10_katta', 'c10_uma', 'c10_yugata', 'c10_toto', 'c10_boss'];
+    const c10Steps = c10Order.map((_, i) => Object.fromEntries([...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order, ...c8Order, ...c9Order, ...c10Order.slice(0, i + 1)].map(k => [k, true])));
+    const flagSets = [{}, flagsAll, { ...flagsAll, night: true }, { night: true }, { c2_lens: true }, { c2_clue2: true }, ...c3Steps, ...c4Steps, ...c5Steps, ...c6Steps, ...c7Steps, ...c8Steps, ...c9Steps, ...c10Steps];
     for (const [id, m] of Object.entries(Maps.MAPS)) {
       const W = m.grid[0].length;
       m.grid.forEach((row, y) => { if (row.length !== W) mapBad.push(`${id}: ${y} 行目の幅が ${row.length}（期待 ${W}）`); });
@@ -358,13 +361,13 @@
 
     // ---- いまの目的：物語の順にフラグを立てても、クリアまで目的が途切れず、印の場所がマップの中にある ----
     const goalOrder = ['started', 'elder', 'f_entry', 'sisters', 'duo', 'boss', 'clear', 'c2_arrive', 'c2_met', 'c2_lens', 'c2_pier', 'c2_kidnap', 'c2_rescued',
-      'c2_clue2', 'c2_clue3', 'c2_chase', 'c2_reveal', ...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order, ...c8Order, ...c9Order];
+      'c2_clue2', 'c2_clue3', 'c2_chase', 'c2_reveal', ...c3Order, ...c4Order, ...c5Order, ...c6Order, ...c7Order, ...c8Order, ...c9Order, ...c10Order];
     const goalBad = [];
     goalOrder.forEach((k, i) => {
       const base = Object.fromEntries(goalOrder.slice(0, i + 1).map(x => [x, true]));
       for (const night of [false, true]) {
         const g = Maps.goalOf({ ...base, night });
-        if (k === 'c3_boss' || k === 'c4_boss' || k === 'c5_boss' || k === 'c6_boss' || k === 'c7_boss' || k === 'c8_boss' || k === 'c9_boss') { if (g) goalBad.push(`${k} のあとにも目的が残っている`); continue; }
+        if (k === 'c3_boss' || k === 'c4_boss' || k === 'c5_boss' || k === 'c6_boss' || k === 'c7_boss' || k === 'c8_boss' || k === 'c9_boss' || k === 'c10_boss') { if (g) goalBad.push(`${k} のあとにも目的が残っている`); continue; }
         if (!g || !g.t) { goalBad.push(`${k} のあとに目的がない`); continue; }
         if (!g.to.length) goalBad.push(`${k}: 目的の場所 to がない`);
         for (const [mp, x, y] of [...g.at, ...g.to]) { const m = Maps.MAPS[mp]; if (!m || !(m.grid[y] && m.grid[y][x])) goalBad.push(`${k}: 印 ${mp} (${x},${y}) がマップ外`); }
@@ -375,7 +378,7 @@
     for (const here of ['port', 'town', 'lab']) { const g = Maps.goalOf(midC3, here); if (!g || g.at[0][0] !== 'port') goalBad.push(`第 3 章で ${here} にいるとき、船の案内がない`); }
     if (Maps.goalOf(midC3, 'capital').t !== Maps.goalOf(midC3).t) goalBad.push('王都の中で、船の案内が出てしまう');
     // 前の章の記録が欠けたセーブでも、前の章の目的に戻らない
-    for (const [fl, want] of [[{ started: true, clear8: true, c8_boss: true }, '第 9 章'], [{ started: true, clear7: true, c7_boss: true }, '第 8 章'], [{ started: true, clear6: true, c6_boss: true }, '第 7 章'], [{ started: true, clear5: true, c5_boss: true }, '第 6 章'], [{ started: true, clear4: true, ch5: true }, '地下'], [{ started: true, clear3: true, ch4: true }, '山道'], [{ started: true, ch3: true }, '城門'], [{ started: true, clear: true, ch2: true }, 'カルボニル港']]) {
+    for (const [fl, want] of [[{ started: true, clear9: true, c9_boss: true }, '第 10 章'], [{ started: true, clear8: true, c8_boss: true }, '第 9 章'], [{ started: true, clear7: true, c7_boss: true }, '第 8 章'], [{ started: true, clear6: true, c6_boss: true }, '第 7 章'], [{ started: true, clear5: true, c5_boss: true }, '第 6 章'], [{ started: true, clear4: true, ch5: true }, '地下'], [{ started: true, clear3: true, ch4: true }, '山道'], [{ started: true, ch3: true }, '城門'], [{ started: true, clear: true, ch2: true }, 'カルボニル港']]) {
       const g = Maps.goalOf(fl);
       if (!g || !g.t.includes(want)) goalBad.push(`${Object.keys(fl).join(',')} のとき、目的が「${g && g.t}」（期待：${want}）`);
     }
@@ -393,16 +396,17 @@
     for (const m of Object.values(Maps.MAPS)) for (const e of m.events) if (e.once) setFlags.add(e.once);
     for (const R of Object.values(Maps.RAFTS)) setFlags.add(R.flag);            // いかだを渡った
     for (const k of ['c8_lda', 'c8_nee', 'c8_nee2', 'c8_calm', ...Maps.PLUGS.map((_, i) => 'c8_k' + i)]) setFlags.add(k);   // 谷の仕掛け（game.js の act8 / plug8）
+    for (let i = 1; i <= 7; i++) setFlags.add('c10_f' + i);                      // 火の先まわり（game.js の win10）
     for (const k of ['c7_l2', 'c7_zdoor']) setFlags.add(k);                     // プロトンの灯（game.js の lampStep / lampAct）
     for (const [ch, fs] of Object.entries(DevStart.flags)) {
-      for (const f of fs) if (!setFlags.has(f) && !/^(clear\d?|ch\d)$/.test(f)) devBad.push(`第 ${ch} 章の ${f} は、どこでも立たない`);
+      for (const f of fs) if (!setFlags.has(f) && !/^(clear\d*|ch\d+)$/.test(f)) devBad.push(`第 ${ch} 章の ${f} は、どこでも立たない`);
       if (!fs.includes(ch === '1' ? 'clear' : `clear${ch}`)) devBad.push(`第 ${ch} 章のフラグに clear がない`);
       if (!DevStart.lv[ch] || DevStart.money[ch] == null) devBad.push(`第 ${ch} 章のレベルか研究費がない`);
     }
-    for (let n = 2; n <= 10; n++) {
+    for (let n = 2; n <= 11; n++) {
       const fl = Object.fromEntries(Object.entries(DevStart.flags).filter(([c]) => +c < n).flatMap(([, fs]) => fs.map(f => [f, true])));
       const g = Maps.goalOf(fl);
-      if (n === 10 ? g : !g) devBad.push(`第 ${n} 章のはじめの目的が「${g && g.t}」`);
+      if (n === 11 ? g : !g) devBad.push(`第 ${n} 章のはじめの目的が「${g && g.t}」`);
     }
     check('開発者メニューで選べる章のはじめの状態', !devBad.length, devBad.join('\n'));
 
@@ -462,6 +466,7 @@
     for (const [id, m] of Object.entries(Maps.MAPS)) for (const e of m.events || []) {
       const to = e.warp && Maps.MAPS[e.warp.map]; if (!to) continue;
       const a = edgeOf(m, e.x, e.y, 0), b = a && edgeOf(to, e.warp.x, e.warp.y, 1);
+      if (a === 'right' && e.warp.x <= 1 || a === 'left' && e.warp.x >= to.grid[0].length - 2) continue;   // 角の近く：左右の端に着いていればよい
       if (b && b !== OPP[a]) edgeBad.push(`${id} (${e.x},${e.y}) の${a}から出ると、${e.warp.map} の${b}に着く`);
     }
     check('マップの端から出ると、次のマップの反対側に着く', !edgeBad.length, edgeBad.join('\n'));
@@ -474,6 +479,7 @@
       const f = Object.fromEntries(goalOrder.slice(0, k + 1).map(x => [x, true]));
       for (const [id, m] of Object.entries(Maps.MAPS)) for (const e of doors(m, f)) {
         const w = e.warp, t = Maps.MAPS[w.map], out = doors(t, f), near = out.filter(b => Math.abs(b.x - w.x) + Math.abs(b.y - w.y) === 1);
+        if (id === 'top' && f.c10_pier) continue;                  // 灯台の頂上へは、第 10 章からは上がらない
         if (`${id}>${w.map}` === FLIP || `${w.map}>${id}` === FLIP) continue;
         const ok = b => b.warp.map === id && Math.abs(b.warp.x - e.x) + Math.abs(b.warp.y - e.y) <= 2;
         if (near.length ? !near.some(ok) : out.some(b => b.warp.map === id)) backBad.add(`${id} (${e.x},${e.y}) から ${w.map} へ出てすぐ戻ると、${near.length ? near.map(b => `${b.warp.map} (${b.warp.x},${b.warp.y})`).join('・') + ' に着く' : '帰り道がとなりにない'}（${goalOrder[k]} のあと）`);
@@ -485,7 +491,7 @@
     // ---- 人が、細い道をふさがない（各章のはじめとその後の世界で、入り口から行ける場所が、人のせいで減らない） ----
     // 婚礼の広間は、式の参列者が道をふさぐ場面なので除く。宝箱・扉・看板などの物は数えない
     const blockBad = [], OBJ = /^(chest|rotDoor|sign|pillar|lamp|pump|ladder|lock|boat|ship|mol|brineTap)/;
-    for (let n = 2; n <= 10; n++) {
+    for (let n = 2; n <= 11; n++) {
       const f = Object.fromEntries(Object.entries(DevStart.flags).filter(([c]) => +c < n).flatMap(([, fs]) => fs.map(k => [k, true])));
       for (const [id, m] of Object.entries(Maps.MAPS)) {
         if (m.layer || m.mirror || id === 'chapel') continue;
@@ -500,7 +506,7 @@
             while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k) || !pass(nx, ny) || obj.has(k) || (withNpc && npc.has(k))) continue; seen.add(k); q.push([nx, ny]); } }
             return seen; };
           const a = bfs(true), b = bfs(false), lost = [...b].filter(k => !a.has(k) && !npc.has(k));
-          if (lost.length > 2) blockBad.push(`${n === 10 ? 'その後の世界' : `第 ${n} 章のはじめ`}：${id}（${sid} から）で ${lost.length} マス行けない（${people.filter(e => b.has(e.x + ',' + e.y)).map(e => `${spr(e)} (${e.x},${e.y})`).join('・')}）`);
+          if (lost.length > 2) blockBad.push(`${n === 11 ? 'その後の世界' : `第 ${n} 章のはじめ`}：${id}（${sid} から）で ${lost.length} マス行けない（${people.filter(e => b.has(e.x + ',' + e.y)).map(e => `${spr(e)} (${e.x},${e.y})`).join('・')}）`);
         }
       }
     }
@@ -521,15 +527,17 @@
     // ---- 同じ人が、同時に 2 か所にいない（物語の順にフラグを立てて、行けるマップどうしを比べる） ----
     // 行けるマップ：その章のマップ。入ったときにフラグが立つマップは、そのフラグのあとから
     const SAME = { elderCl: 'elder', naphthaNoCrown: 'naphtha', ketoh: 'enolas', thief: 'enolas', ketohNoMono: 'enolas', achiral: 'akiral', achiralOpen: 'akiral', radika3: 'radika', bull0: 'bull', bull1: 'bull', bull2: 'bull', magicWet: 'magic', third: 'second', silverBoat2: 'silverBoat' };
-    const MANY = new Set(['sign', 'chest', 'victim', 'meso', 'bht', 'guard', 'lamp', 'pumpAcid', 'pumpBase', 'pumpBicarb', 'ladder', 'ladderFoam', 'brineTap', 'pillarOn', 'pillarOff', 'sbLamp', 'stoneW', 'stoneC', 'stoneY', 'clman', 'crowdA', 'crowdB', 'rafter', 'butyl', 'vfolk', 'vfolk2', 'vfolk3', 'vpink', 'plug8', 'kinoko', 'aoFire', 'mate8', 'pair9', 'kofu', 'kofu2', 'kofu3', 'box9']);
+    const MANY = new Set(['sign', 'chest', 'victim', 'meso', 'bht', 'guard', 'lamp', 'pumpAcid', 'pumpBase', 'pumpBicarb', 'ladder', 'ladderFoam', 'brineTap', 'pillarOn', 'pillarOff', 'sbLamp', 'stoneW', 'stoneC', 'stoneY', 'clman', 'crowdA', 'crowdB', 'rafter', 'butyl', 'vfolk', 'vfolk2', 'vfolk3', 'vpink', 'plug8', 'kinoko', 'aoFire', 'mate8', 'pair9', 'kofu', 'kofu2', 'kofu3', 'box9', 'tabi', 'korikko', 'kamado10', 'shizuku', 'phlogW']);
     const OK2 = new Set([
       'granny:capital,port', 'granny:capital,cellar,port', 'prof:capital,lab', 'innkeeper:capital,port', // 別の人（フェノール婆さん・工房の弟子・王都の宿の主人）
+      'prof:capital,tika10', 'prof:capital,todai', 'innkeeper:capital,todai', 'granny:capital,todai',
+      'grignard:koori,shore', 'boat:koori,shore', 'boat:misaki10,shore', 'boat:koori,misaki10,shore', 'grignard:shore,todai', // 第 10 章のあいだ、王国の岸へは行けない
       'grignard:port,shore',                                    // 船頭。乗らないと反対の岸は見えない
     ]);
     const twoBad = new Set(); let chNow = 1; const fNow = {};
     const chOf = id => Maps.MAPS[id].ch || 1, enterFlag = id => Maps.MAPS[id].onEnter && Maps.MAPS[id].onEnter.flag;
-    for (const k of [...goalOrder.flatMap(k => /^clear\d?$/.test(k) ? [k, 'ch' + (k === 'clear' ? 2 : +k.slice(5) + 1)] : k === 'c5_star' ? [k, 'c5_starGone'] : [k]), 'clear9']) {
-      fNow[k] = true; const mm = /^ch(\d)$/.exec(k); if (mm) chNow = Math.max(chNow, +mm[1]);
+    for (const k of [...goalOrder.flatMap(k => /^clear\d*$/.test(k) ? [k, 'ch' + (k === 'clear' ? 2 : +k.slice(5) + 1)] : k === 'c5_star' ? [k, 'c5_starGone'] : [k]), 'clear10']) {
+      fNow[k] = true; const mm = /^ch(\d+)$/.exec(k); if (mm) chNow = Math.max(chNow, +mm[1]);
       const where = {};
       for (const [id, m] of Object.entries(Maps.MAPS)) {
         if (chOf(id) > chNow || (enterFlag(id) && !fNow[enterFlag(id)] && chOf(id) === chNow)) continue;
@@ -640,6 +648,79 @@
         if (has.size > 1) for (const lv of ['iodo', 'azy', 'thio', 'oxy', 'buto']) if (!has.has(lv)) bad.push(`${id}: 〈脱離〉が ${lv} のときの台詞がない`);
       }
       check('第 8 章を終えたセーブから、第 9 章が始まる', !bad.length, bad.join('\n'));
+    }
+
+    // ---- 第 9 章を終えたセーブから、第 10 章が始まる ----
+    {
+      const bad = [], f9 = Object.fromEntries(Object.values(DevStart.flags).slice(0, 9).flat().map(k => [k, true]));
+      const oe = [].concat(Maps.MAPS.lab.onEnter || []).find(o => !f9[o.flag] && (!o.when || o.when(f9)));
+      if (!oe || oe.scene !== 'c10_start') bad.push(`第 9 章クリアのあと、研究所に入ったときの場面が ${oe && oe.scene}`);
+      if (!Story.SCENES.c10_start.some(st => st.do === 'chapter' && st.n === 10)) bad.push('c10_start で第 10 章が始まらない');
+      const g = Maps.goalOf(f9);
+      if (!g || !g.at.some(([m]) => m === 'lab')) bad.push(`第 9 章クリアのあとの目的が「${g && g.t}」（研究所へ）`);
+      const NEW10 = ['tabi', 'kami10', 'otsu', 'sui', 'shizuku', 'rojiDaiya', 'grafa', 'korikko', 'phlogS', 'phlogW', 'kamado10', 'neru10'];
+      for (const [id, m] of Object.entries(Maps.MAPS)) for (const e of m.events || []) {
+        const sp = typeof e.sprite === 'function' ? e.sprite(f9) : e.sprite;
+        if (NEW10.includes(sp) && (!e.when || e.when(f9)) && (m.ch || 1) < 10) bad.push(`${id}: 第 10 章の前から ${sp} がいる`);
+        if (e.warp && Maps.MAPS[e.warp.map].ch === 10 && (m.ch || 1) < 10 && (!e.when || e.when(f9))) bad.push(`${id}: 第 10 章の前から ${e.warp.map} へ行ける`);
+      }
+      // 場面の途中で閉じても続けられるように、行き先が変わるまでは保存しない（保存する命令は、章のはじめだけ）
+      for (const [id, steps] of Object.entries(Story.SCENES)) if (id.startsWith('c10_') && id !== 'c10_start')
+        for (const st of steps) if (['day', 'night', 'enter'].includes(st.do) || (['flag', 'warp'].includes(st.do) && !st.hold)) bad.push(`${id}: 場面の途中で保存する（${st.do} ${st.f || st.map || ''}）`);
+      // lv: で台詞を分けた場面は、〈脱離〉になりうる 5 人ぶんがそろっている（〈脱離〉がひとりだけのときの補足は除く）
+      for (const [id, steps] of Object.entries(Story.SCENES)) if (id.startsWith('c10_')) {
+        const has = new Set(steps.filter(st => st.lv).map(st => st.lv));
+        if (has.size > 1) for (const lv of ['iodo', 'azy', 'thio', 'oxy', 'buto']) if (!has.has(lv)) bad.push(`${id}: 〈脱離〉が ${lv} のときの台詞がない`);
+      }
+      check('第 9 章を終えたセーブから、第 10 章が始まる', !bad.length, bad.join('\n'));
+    }
+
+    // ---- 第 10 章：火の先まわり。人のまね（0.2 秒おくれて判断する）で走って、7 面とも守れる。何もしないと守れない ----
+    {
+      const { ACT, STAGES, JAR } = Fire, bad = [], info = [];
+      // delay ミリ秒おくれて判断し、miss の割合で押しまちがえる
+      function bot(k,{delay=200,miss=0,slow=1,mode='plan',seed=1,until=90000}={}){let r=seed*9301;const R=()=>(r=(r*1103515245+12345)&0x7fffffff)/0x7fffffff;
+       const L=STAGES[k],s=ACT.init(L);let held=-1,wait=0;const W=s.W,keep=new Set(k===2?[5*W+3,6*W+3]:[]);
+       const G=k===2||L.ice?4:1;
+       // from から goal まで、いちばん楽な道（マスの列）。pass で通れるマスを決める
+       const way=(from,goal,pass,gc=G)=>{const q=[from],pr={[from]:-1},co={[from]:0},ok=new Set();while(q.length){q.sort((a,b)=>co[a]-co[b]);const i=q.shift();if(ok.has(i))continue;ok.add(i);if(goal(i)){const o=[];for(let j=i;j!==-1;j=pr[j])o.unshift(j);return o}for(const j of ACT.near(s,i)){if(!pass(j))continue;const n=co[i]+(s.c[j]!=='g'?1:keep.has(j)?40:gc);if(co[j]==null||n<co[j]){co[j]=n;pr[j]=i;q.push(j)}}}return null};
+       const free=j=>!ACT.solid(s.c[j]),dirTo=j=>[0,1,2,3].find(d=>ACT.to(s,d)===j),step=p=>p?(p.length>1?dirTo(p[1]):-1):null;
+       const walk=(goal,pass=free)=>step(way(s.p,goal,pass)),by=i=>j=>ACT.near(s,i).includes(j);
+       const all=v=>s.c.map((c,i)=>c===v?i:-1).filter(i=>i>=0);
+       const back=()=>{const out=(from,ban)=>way(from,i=>s.c[i]==='.',j=>free(j)&&!ban.has(j),1),want=new Set(all('H').flatMap(h=>ACT.near(s,h)).filter(i=>s.c[i]==='g'));let b=null;for(const j of want){const p=way(s.p,i=>i===j,free);if(!p||b&&p.length>=b.length)continue;if(out(j,new Set(p.slice(0,-1).filter(i=>s.c[i]!=='.'))))b=p}return step(b)};
+       const ring=()=>{if(L.ice)return back();const want=new Set(all('H').flatMap(h=>ACT.near(s,h)).filter(i=>s.c[i]==='g'));return want.size?walk(i=>want.has(i)):null};
+       const carry=()=>{const dry=j=>free(j)&&s.c[j]!=='g',Ks=all('K');if(!Ks.length)return null;
+         if(s.hand>0){let b=null;for(const K of Ks){const p=way(s.p,by(K),dry);if(p&&(!b||p.length<b.p.length))b={p,K}}if(b&&b.p.length*ACT.STEP*slow<s.hand+300)return b.p.length>1?step(b.p):dirTo(b.K)}
+         let best=null;for(const K of Ks)for(const f of all('k'))for(const a of ACT.near(s,f).filter(free)){const p=way(a,by(K),free,1.2);if(p&&(!best||p.length<best.p.length))best={p,K,f}}
+         if(!best)return null;const g=best.p.find(i=>s.c[i]==='g');if(g!=null)return s.hand>0?-1:walk(i=>i===g);
+         const d=walk(by(best.f),dry);return d===-1?dirTo(best.f):d};
+       while(!s.end&&s.t<until){wait-=50;if(wait<=0){wait=delay;held=-1;
+         if(mode==='random')held=R()*4|0;else if(mode!=='idle'){let d=null;
+          if(mode!=='cutonly')for(const b of Object.keys(s.hut).map(Number).sort((a,b)=>s.hut[a]-s.hut[b])){d=walk(by(b));if(d!=null)break}
+          if(d==null&&L.carry&&s.hand>0&&mode!=='roofonly')d=carry();
+          if(d==null&&mode!=='roofonly')d=ring();
+          if(d==null&&L.carry&&mode!=='roofonly')d=carry();
+          if((d==null||d<0)&&L.ice&&s.c[s.p]!=='.')d=walk(i=>s.c[i]==='.');
+          held=d==null?-1:d}
+         if(R()<miss)held=R()*4|0}
+        ACT.update(L,s,held,slow);s.ev=[]}
+       return{end:s.end||'time',t:Math.round(s.t/100)/10,s}}
+      const r15 = (k, o) => { let w = 0; for (let seed = 1; seed <= 12; seed++) if (bot(k, { ...o, seed }).end === 'win') w++; return w; };
+      STAGES.forEach((L, k) => {
+        const n = r15(k, { miss: 0.15 }), s = r15(k, { delay: 300, miss: 0.2, slow: 0.4 });
+        info.push(`${n}・${s}`);
+        if (n < 6) bad.push(`${k + 1} 面：ふつうの腕で ${n}/12`); if (s < 5) bad.push(`${k + 1} 面：苦手な人が「火をゆっくり」で ${s}/12`);
+        if (bot(k, { mode: 'idle' }).end === 'win') bad.push(`${k + 1} 面：何もしなくても守れる`);
+        // マップの形（床・壁・出入り口）が、面の形と合っている
+        const id = Object.keys(Maps.MAPS).find(x => Maps.MAPS[x].actL === k), m = Maps.MAPS[id], st = Fire.start(L);
+        if (!m) return bad.push(`${k + 1} 面のマップがない`);
+        if (Sprites.SOLID.has(m.grid[st[1]][st[0]])) bad.push(`${id}: はじまりの場所が壁`);
+      });
+      check(`第 10 章: 火の先まわりは、7 面とも守れる（12 回のうち、ふつう・苦手＋ゆっくり：${info.join(' / ')}）`, !bad.length, bad.join('\n'));
+      const all = JAR.all || [...Array(16)].map((_, i) => i.toString(2).padStart(4, '0')), J2 = [], jb = [];
+      for (const a of all) for (const c of all) if (a < c && !JAR.shelf.includes(a) && !JAR.shelf.includes(c)) { const S = [...JAR.shelf, a, c], ok = new Set(); for (const x of S) for (const y of S) if (x < y) { const r = JAR.judge(x, y); if (r.res === 'ok') ok.add(r.i); } if (JAR.want.every(i => ok.has(i))) J2.push(a + '+' + c); }
+      if (J2.length !== 1) jb.push(`瓶の作り方が ${J2.length} 通り（${J2.join('、')}）`);
+      check(`第 10 章: 瓶くらべの答えは 1 通り（${J2.join('、')}）`, !jb.length, jb.join('\n'));
     }
 
     // ---- 第 9 章：坑道の仕掛け。灯は、行ける状態のどこからでも解ける。手をつなぐ列は解があり、人が多いほうが難しい ----

@@ -108,6 +108,54 @@ const Maps = (() => {
     if (!f.c9_kaeri) return G('坑道を出て、村へ帰る', ['tateana', 6, 6], ['koguchi', 5, 5]);
     return G('地下の油蔵の、蔵番に会いに行く', ['town', 0, 12], ['nomichi', 0, 4], ['lane', 0, 5], ['chika', 15, 1]);
   }
+  // 第 10 章のあいだの目的
+  function goal10(f, here) {
+    const DOOR = ['port', 25, 20], PASS = [...[['todai', 6, 7], ['port', 31, 13], ['fumoto', 4, 0]], ...[0, 1, 2].map(i => up10(i)), ['chaya', 9, 0], up10(3), up10(4)];
+    if (!f.ch10) return G('研究所へ戻る（第 10 章が始まる）', ['town', 5, 11], ['lab', 5, 3]);
+    if (f.c10_boss || f.clear10) return null;
+    if (!f.c10_sui) return G('桟橋の手前で、風船を配っている人と話す', ['port', 9, 13]);
+    if (!f.c10_pier) return G('桟橋の先へ行く', ['port', 7, 17]);
+    if (!f.c10_tika) return G('灯台の地下を借りる', DOOR, ['todai', 1, 6]);
+    if (!f.c10_otsu) return G('大きな天びんで、瓶をくらべる', DOOR, ['todai', 1, 6], ['tika10', 5, 3]);
+    if (!f.c10_yoru) return G('桟橋の先で、答えを伝える', ['tika10', 9, 1], ['todai', 6, 7], ['port', 7, 17]);
+    if (!f.c10_kai) return G('灯台の階段の、ボーカと話す', ['port', 25, 20], ['todai', 10, 4]);
+    if (!f.c10_deru) return G('グリニャに、行き方を聞く', ['todai', 7, 6]);
+    for (let i = 0; i < 5; i++) if (!f[`c10_f${i + 1}`]) return G(MAPS[here] && MAPS[here].act && MAPS[here].act(f) === i ? GOAL10[i] : i > 2 ? '茶屋の先の、山道を進む' : /^(touge|fumoto)/.test(here) ? '黒い峠を、先へ進む' : '浜の東のはしから、黒い峠を越える', ...PASS);
+    if (!f.c10_graf) return G('峠の上で、道をふさいでいる人と話す', ...PASS, ['ue10', 9, 3]);
+    if (!f.c10_misaki) return G('峠を下りて、岬の先へ', ...PASS, ['ue10', 10, 3]);
+    const CAPE = [...PASS, ['ue10', 10, 3]];
+    if (!f.c10_note) return G('岩かげで手帳を見ている、ボーカと話す', ...CAPE, ['misaki10', 4, 2]);
+    if (!f.c10_kane) return G('岩かげの、スイたちと話す', ...CAPE, ['misaki10', 2, 3]);
+    const SHIP = [...CAPE, ['misaki10', 8, 2]];
+    if (!f.c10_umi) return G('グリニャの船に乗る', ...SHIP);
+    if (!f.c10_f6 || !f.c10_f7) { const i = f.c10_f6 ? 6 : 5; return G(MAPS[here] && MAPS[here].act && MAPS[here].act(f) === i ? GOAL10[i] : '燃える氷の海を、渡る', ...SHIP, ['koori', 5, 0], up10(5), up10(6)); }
+    if (!f.c10_uma) return G(f.c10_katta ? 'フロギストンに、聞く' : '炎の真ん中の、フロギストンに会う', ...SHIP, ['koori', 5, 0], up10(5), up10(6), ['mannaka', 6, 2]);
+    if (!f.c10_yugata) return G('氷のふちの、フロギストンと話す', ['koori', 5, 1]);
+    if (!f.c10_toto) return G('かまどのそばの、トトと話す', ['port', 14, 12]);
+    return G('研究所へ帰る', ['port', 0, 5]);
+  }
+  const GOAL10 = ['先まわりして、小屋の人を守る', '先まわりして、小屋の人を守る', '小屋を守りながら、かまどに火を届ける', '火をもらって、冷えたかまどへ運ぶ', '火をもらって、3 つのかまどへ運ぶ', 'うすい氷を割って、氷の子を守る', 'うすい氷を割って、氷の子を守る'];
+  // 火の先まわりの面（fire.js）から、マップを作る。id と、次へ進む出口の場所
+  const ID10 = ['touge1', 'touge2', 'touge3', 'saki1', 'saki2', 'umi1', 'umi2'];
+  const up10 = i => [ID10[i], Fire.STAGES[i].up + Fire.OX, 1];
+  // prev: 前の場所の、出てくる所 / next: 次の場所の、入った所（up10 の出口と、下の出口）
+  function act10(i, name, prev, next, more = {}) {
+    const L = Fire.STAGES[i], W = L.grid[0].length, sx = Fire.start(L)[0], fl = `c10_f${i + 1}`;
+    const TALK = { H: L.ice ? '（氷の中で、小さな子が眠っている）' : '（小屋の人は、ぐっすり眠っている）', T: '旅の人「……ああ。あったかい」', K: 'かまどの火が、ぱちぱちと鳴っている。', k: 'かまどの火が、ぱちぱちと鳴っている。' };
+    return {
+      name, ch: 10, act: f => f.ch10 && !f[fl] ? i : null, actL: i, grid: Fire.grid(L),
+      bgm: f => f.c10_boss ? 'forest' : f[fl] ? 'sora' : 'hashiru', sky: f => f.c10_boss ? null : 'aoyoru',
+      ...more,
+      events: [
+        { x: sx, y: 10, on: 'step', warp: prev }, { x: up10(i)[1], y: 1, on: 'step', warp: next },
+        ...L.grid.join('').split('').flatMap((v, k) => TALK[v] ? [{ x: k % W + Fire.OX, y: (k / W | 0) + Fire.OY, on: 'bump', text: TALK[v] }] : []),
+        ...(more.events || []),
+      ],
+    };
+  }
+  // 面の入口（下）と、出口のすぐ下（上から戻ってきたとき）
+  const low10 = i => ({ map: ID10[i], x: Fire.start(Fire.STAGES[i])[0], y: 9, dir: 'up' }), high10 = i => ({ map: ID10[i], x: up10(i)[1], y: 2, dir: 'down' });
+
   // 仕掛けの配置（valley.js）から、マップの形を作る。over: 'x,y' ごとの差しかえ、inn: この列までは建物の中
   const tiles8 = (L, T, over = {}, inn = -1) => L.grid.map((r, y) => [...r].map((c, x) => over[`${x},${y}`] || (x <= inn ? { '#': '板', '.': '間' }[c] : T[c])).join(''));
 
@@ -131,6 +179,7 @@ const Maps = (() => {
 
   function goalOf(f, here) {
     if (!f.started) return null;
+    if (f.ch10 || f.clear9) return goal10(f, here);
     if (f.ch9 || f.clear8) return goal9(f, here);
     if (f.ch8 || f.clear7) return goal8(f, here);
     if (here && f.ch3 && !f.c3_boss && MAPS[here] && MAPS[here].ch !== 3) return G('グリニャの船で、王国へ戻る', ['port', 12, 15]);
@@ -620,8 +669,8 @@ const Maps = (() => {
         '#####D######',
       ],
       // 第 5 章をクリアしたセーブは、研究所に入ると第 6 章が始まる。長老に会ったあとで戻ると、テンポが来ている
-      onEnter: [{ flag: 'ch6', when: f => f.clear5, scene: 'c6_start' }, { flag: 'c6_tempo', when: f => f.c6_elder, scene: 'c6_tempo' }, { flag: 'ch7', when: f => f.clear6, scene: 'c7_start' }, { flag: 'ch8', when: f => f.clear7, scene: 'c8_start' }, { flag: 'ch9', when: f => f.clear8, scene: 'c9_start' }],
-      night6: true, sky: f => f.c7_lab && !f.c7_boss || f.c8_flat && !f.c8_san || f.c8_dg && !f.c8_boss || f.c9_kura && !f.c9_boss ? 'night' : null,
+      onEnter: [{ flag: 'ch6', when: f => f.clear5, scene: 'c6_start' }, { flag: 'c6_tempo', when: f => f.c6_elder, scene: 'c6_tempo' }, { flag: 'ch7', when: f => f.clear6, scene: 'c7_start' }, { flag: 'ch8', when: f => f.clear7, scene: 'c8_start' }, { flag: 'ch9', when: f => f.clear8, scene: 'c9_start' }, { flag: 'ch10', when: f => f.clear9, scene: 'c10_start' }, { flag: 'c10_kita', when: f => f.ch10, scene: 'c10_asa' }],
+      night6: true, sky: f => f.c7_lab && !f.c7_boss || f.c8_flat && !f.c8_san || f.c8_dg && !f.c8_boss || f.c9_kura && !f.c9_boss || f.c10_toto && !f.c10_boss ? 'night' : null,
       // ドラフトの奥の板を外すと、廃液街へ下りる階段がある（第 5 章から）
       passable: { '(': f => f.ch5 },
       openTile: { '(': '>' },
@@ -633,7 +682,7 @@ const Maps = (() => {
         B: { rest: true },
       },
       events: [
-        { x: 5, y: 3, sprite: 'prof', on: 'bump', when: f => !f.ch5 || f.c5_boss, scene: f => f.c9_boss ? 'lab_prof_c9end' : f.ch9 ? 'lab_prof_c9' : f.c8_boss ? 'lab_prof_c8end' : f.c8_flat ? 'lab_prof_c8' : f.c7_boss ? 'lab_prof_c7end' : f.ch7 ? 'lab_prof_c7' : f.c6_boss ? 'lab_prof_c6end' : f.c6_peruo1 ? 'lab_prof_c6c' : f.c6_tempo ? 'lab_prof_c6b' : f.ch6 ? 'lab_prof_c6' : f.c5_boss ? 'lab_prof_c5end' : f.clear4 ? 'c5_start' : f.c4_boss ? 'lab_prof_c4end' : f.ch4 ? 'lab_prof_c4' : f.clear3 ? 'c4_start' : f.c3_boss ? 'lab_prof_c3end' : f.ch3 ? 'lab_prof_c3' : f.c2_boss ? 'lab_prof_c2end' : f.clear ? 'lab_prof3' : f.elder ? 'lab_prof2' : 'lab_prof' },
+        { x: 5, y: 3, sprite: 'prof', on: 'bump', when: f => (!f.ch5 || f.c5_boss) && !(f.c10_pier && !f.c10_toto), scene: f => f.c10_boss ? 'lab_prof_c10end' : f.c9_boss ? 'lab_prof_c9end' : f.ch9 ? 'lab_prof_c9' : f.c8_boss ? 'lab_prof_c8end' : f.c8_flat ? 'lab_prof_c8' : f.c7_boss ? 'lab_prof_c7end' : f.ch7 ? 'lab_prof_c7' : f.c6_boss ? 'lab_prof_c6end' : f.c6_peruo1 ? 'lab_prof_c6c' : f.c6_tempo ? 'lab_prof_c6b' : f.ch6 ? 'lab_prof_c6' : f.c5_boss ? 'lab_prof_c5end' : f.clear4 ? 'c5_start' : f.c4_boss ? 'lab_prof_c4end' : f.ch4 ? 'lab_prof_c4' : f.clear3 ? 'c4_start' : f.c3_boss ? 'lab_prof_c3end' : f.ch3 ? 'lab_prof_c3' : f.c2_boss ? 'lab_prof_c2end' : f.clear ? 'lab_prof3' : f.elder ? 'lab_prof2' : 'lab_prof' },
         { x: 5, y: 8, on: 'step', warp: { map: 'town', x: 5, y: 12, dir: 'down' } },
         { x: 2, y: 1, on: 'step', when: f => f.ch5, warp: { map: 'gesui', x: 5, y: 1, dir: 'down' } },
         // 第 5 章：地下へ行っているあいだ、灯台守とグリニャが研究所で待っている
@@ -642,9 +691,9 @@ const Maps = (() => {
         { x: 8, y: 4, sprite: 'ketohNoMono', when: f => f.clear4 && !f.ch5 },
         { x: 9, y: 6, sprite: 'achiralOpen', when: f => f.clear4 && !f.ch5 },
         // 第 5 章のあと：窓辺のボーカ。ベッドのそばの封筒（続編への伏線）
-        { x: 7, y: 6, sprite: 'boka', on: 'bump', when: f => f.c5_boss && !(f.c8_san && !f.c8_dg) && !(f.c9_go && !f.c9_kura), scene: f => f.c9_boss ? 'c9_lab_boka_end' : f.c8_boss ? 'c8_lab_boka_end' : f.c8_flat ? 'c8_lab_boka' : f.c7_boss ? 'c7_lab_boka_end' : f.ch7 ? 'c7_lab_boka' : f.c6_boss ? 'c6_lab_boka_end' : f.ch6 ? 'c6_lab_boka' : 'c5_lab_boka' },
+        { x: 7, y: 6, sprite: 'boka', on: 'bump', when: f => f.c5_boss && !(f.c8_san && !f.c8_dg) && !(f.c9_go && !f.c9_kura) && !(f.ch10 && !f.c10_boss), scene: f => f.c10_boss ? 'c10_lab_boka_end' : f.c9_boss ? 'c9_lab_boka_end' : f.c8_boss ? 'c8_lab_boka_end' : f.c8_flat ? 'c8_lab_boka' : f.c7_boss ? 'c7_lab_boka_end' : f.ch7 ? 'c7_lab_boka' : f.c6_boss ? 'c6_lab_boka_end' : f.ch6 ? 'c6_lab_boka' : 'c5_lab_boka' },
         // 第 6 章：長老に会ったあとで戻ると、教授の机のそばにテンポがいる。章のあとも、研究所に残っている
-        { x: 4, y: 3, sprite: 'tempo', on: 'bump', when: f => (f.c6_elder && !f.c6_tempo) || f.c6_boss, scene: 'c6_lab_tempo_end' },
+        { x: 4, y: 3, sprite: 'tempo', on: 'bump', when: f => (f.c6_elder && !f.c6_tempo) || f.c6_boss && !(f.c10_yoru && !f.c10_boss), scene: 'c6_lab_tempo_end' },
         // 封筒は、第 7 章の終わりの夜に、なくなる
         { x: 10, y: 2, sprite: 'letter', on: 'bump', when: f => f.c5_boss && !f.c7_boss, scene: 'c5_epi_letter' },
         // 第 7 章：カチオーネと、使いの子
@@ -656,6 +705,8 @@ const Maps = (() => {
         { x: 4, y: 6, sprite: 'grignard', when: f => f.c8_san && !f.c8_yama },
         { x: 5, y: 8, on: 'bump', when: f => f.ch8 && !f.c8_san, text: f => f.c8_flat ? '外は、もう暗い。……足もとも、ふらつく。今日は休もう。' : '（まだ、話を聞いていない）' },
         { x: 2, y: 1, on: 'bump', when: f => f.ch8 && !f.c8_san, text: '（いまは、下りる気になれない）' },
+        // 第 10 章の終わりの夜：流しで瓶をふくボーカ
+        { x: 6, y: 3, sprite: 'boka', when: f => f.c10_toto && !f.c10_boss },
         // 第 9 章：遊びに来た (R)-イブプロフェンと、窓から入ってきた黄色い子
         { x: 4, y: 5, sprite: 'ibuR', on: 'bump', when: f => f.ch9 && !f.c9_go, scene: 'c9_asa' },
         { x: 3, y: 5, sprite: 'dzkid', when: f => f.c9_ko && !f.c9_ageta },
@@ -695,12 +746,12 @@ const Maps = (() => {
         { x: 13, y: 1, sprite: 'guard', on: 'bump', scene: f => f.boss ? staged('guard3', f) : f.elder ? 'guard2' : 'guard' },
         { x: 6, y: 6, sprite: 'water', on: 'bump', scene: f => staged('water', f) },
         { x: 8, y: 8, sprite: 'methane', on: 'bump', scene: f => staged('methane', f) },
-        { x: 9, y: 8, sprite: 'glucose', on: 'bump', when: f => f.c5_boss, scene: 'c5_epi_glucose' },
+        { x: 9, y: 8, sprite: 'glucose', on: 'bump', when: f => f.c5_boss, scene: f => f.c10_boss ? 'c10_glu_end' : 'c5_epi_glucose' },
         { x: 2, y: 11, sprite: 'shop', on: 'bump', shop: true },
         { x: 21, y: 5, on: 'step', eastGate: true },
         { x: 3, y: 11, sprite: 'sign', on: 'bump', text: '購買部　コーヒー・エナジードリンク・参考書あります' },
         // 第 6 章：薬草屋のトコ（小道へ出かけているあいだは、店にいない）と、菓子屋のおばあさん
-        { x: 15, y: 11, sprite: 'toko', on: 'bump', when: f => f.ch6 && (!f.c6_toko || f.c6_boss), scene: f => f.c6_boss ? 'c6_toko_end' : f.c6_tempo ? 'c6_toko' : 'c6_toko_early' },
+        { x: 15, y: 11, sprite: 'toko', on: 'bump', when: f => f.ch6 && (!f.c6_toko || f.c6_boss) && !(f.c10_yoru && !f.c10_boss), scene: f => f.c6_boss ? 'c6_toko_end' : f.c6_tempo ? 'c6_toko' : 'c6_toko_early' },
         { x: 19, y: 11, sprite: 'candy', on: 'bump', when: f => f.ch6, scene: f => f.c6_boss ? 'c6_candy_end' : 'c6_candy' },
         { x: 0, y: 12, on: 'step', when: f => f.ch6, warp: { map: 'nomichi', x: 14, y: 4, dir: 'left' } },
       ],
@@ -778,7 +829,7 @@ const Maps = (() => {
         'Tooooooooooooooooooooo#wXwww>w#T',
         'Tooooooooooooooooooooo#wwXwwww#T',
         'Tooooooooooooooooooooo#########T',
-        '藪ssssssssssssssssssssssssssssssT',
+        '藪ssssssssssssssssssssssssssssss林',
         '~~~~~~pp~~~~pp~~~~~~~~~~=~~~~~~~',
         '~~~~~~pp~~~~pp~~~~~~~~~~=~~~~~~~',
         '~~~~~~pp~~~~pp~~~~~~~~~~=~~~~~~~',
@@ -794,8 +845,8 @@ const Maps = (() => {
       encounters: { tiles: ['w'], when: f => f.night && f.c2_lens, enemies: ['nightMeso', 'mesoAldol'] },
       // 倉庫街の門は夜だけ開く
       // 西の藪は、第 7 章で、港の外れの浜への抜け道になる
-      passable: { G: f => f.night, '藪': f => f.ch7 },
-      openTile: { '藪': 's' },
+      passable: { G: f => f.night, '藪': f => f.ch7, '林': f => f.c10_deru },   // 東のはしの林は、第 10 章の夜から、黒い峠への道になる
+      openTile: { '藪': 's', '林': '道' },
       blockedText: { G: () => '倉庫街の門は閉まっている。夜にならないと開かないようだ。' },
       events: [
         { x: 0, y: 5, on: 'step', warp: { map: 'town', x: 20, y: 5, dir: 'left' } },
@@ -1282,7 +1333,7 @@ const Maps = (() => {
         { x: 13, y: 21, sprite: () => 'bull' + (Math.floor(Date.now() / 1500) % 3), on: 'bump', when: f => !f.c4_in || f.c4_boss, scene: f => f.c4_boss ? 'c4_bull_end' : f.c4_bull ? 'c4_bull_again' : 'c4_bull' },
         { x: 12, y: 14, on: 'step', when: f => f.c4_bull && !f.c4_in, scene: 'c4_enter' },
         { x: 12, y: 14, on: 'step', when: f => f.c4_in && !f.c4_boss, warp: { map: 'kairo', x: 6, y: 27, dir: 'up' } },
-        { x: 9, y: 10, sprite: 'achiralOpen', on: 'bump', when: f => f.c4_boss && (!f.clear4 || f.c5_boss), scene: f => f.c5_boss ? 'c5_epi_akiral' : 'c4_akiral_end' },
+        { x: 9, y: 10, sprite: 'achiralOpen', on: 'bump', when: f => f.c4_boss && (!f.clear4 || f.c5_boss) && !(f.c10_yugata && !f.c10_boss), scene: f => f.c5_boss ? 'c5_epi_akiral' : 'c4_akiral_end' },
       ],
     },
 
@@ -1803,9 +1854,9 @@ const Maps = (() => {
       events: [
         { x: 16, y: 3, on: 'step', warp: { map: 'lane', x: 1, y: 5, dir: 'right' } },
         { x: 0, y: 3, on: 'step', when: f => f.c6_chika, warp: { map: 'kuramae', x: 15, y: 5, dir: 'left' } },
-        { x: 15, y: 1, sprite: 'n2keeper', on: 'bump', scene: f => f.c9_boss ? 'c9_keeper_after' : f.c9_kaeri ? 'c9_kura' : f.c6_chika ? 'c6_keeper_after' : 'c6_keeper' },
+        { x: 15, y: 1, sprite: 'n2keeper', on: 'bump', when: f => !(f.c10_yoru && !f.c10_boss), scene: f => f.c9_boss ? 'c9_keeper_after' : f.c9_kaeri ? 'c9_kura' : f.c6_chika ? 'c6_keeper_after' : 'c6_keeper' },
         // 第 9 章で分かる：蔵番は、二人で一組
-        { x: 14, y: 1, sprite: 'n2keeper2', on: 'bump', when: f => f.c9_moto, scene: 'c9_keeper2' },
+        { x: 14, y: 1, sprite: 'n2keeper2', on: 'bump', when: f => f.c9_moto && !(f.c10_yugata && !f.c10_boss), scene: 'c9_keeper2' },
       ],
     },
     kuramae: {
@@ -1926,7 +1977,7 @@ const Maps = (() => {
       onEnter: { flag: 'c7_hama', when: f => f.ch7, scene: 'c7_hama' },
       events: [
         { x: 16, y: 2, on: 'step', warp: { map: 'port', x: 1, y: 13, dir: 'right' } },
-        { x: 3, y: 3, sprite: 'keeper', on: 'bump', when: f => f.ch7, scene: f => f.c7_boss ? 'c7_keeper_end' : 'c7_wait' },
+        { x: 3, y: 3, sprite: 'keeper', on: 'bump', when: f => f.ch7 && !f.ch10, scene: f => f.c7_boss ? 'c7_keeper_end' : 'c7_wait' },
         // 石：白は塩素、クリーム色は臭素、黄色はヨウ素の人。白い石は、アンモニア水で溶ける
         ...[4, 6].flatMap(y => [...'wwcwywwcwy'].map((k, i) => ({ x: 2 + i, y, sprite: { w: 'stoneW', c: 'stoneC', y: 'stoneY' }[k], on: 'bump',
           when: k === 'w' ? f => !f.c7_white : (y === 4 || k === 'y') && i > 3 ? null : f => !f.c7_asa,
@@ -2521,7 +2572,191 @@ const Maps = (() => {
         { x: 10, y: 5, sprite: 'pair9', when: f => f.c9_karui && !f.c9_sayo },
       ],
     },
+    // ---- 第 10 章：燃える空 ----（配置：CarbonRPG-story/design/ch10.html と ch10-act.html）
+    todai: {
+      name: '灯台の中', ch: 10, bgm: f => f.c10_yoru && !f.c10_boss ? 'sora' : 'port',
+      grid: ['#############', '#窓q窓q窓q窓q窓q窓#', '#qqqqqqqqqqq#', '#qqqqqqqqq<<#', '#qqqqqqqqq<<#', '#qqqqqqqqqqq#', '#>qqqqqqqqqq#', '######D######'],
+      inspect: { 窓: f => f.c10_boss ? '海が見える。沖は、しずかだ。' : f.c10_yoru ? '窓の外が、真昼より明るい。桟橋の先が、燃えている。' : '沖の空が、青く燃えている。' },
+      onEnter: { flag: 'c10_nige', when: f => f.c10_yoru && !f.c10_boss, scene: 'c10_nige' },
+      events: [
+        { x: 6, y: 7, on: 'bump', when: f => f.c10_yoru && !f.c10_deru, text: '（外は、火の海だ。いまは、出られない）' },
+        { x: 6, y: 7, on: 'step', warp: { map: 'port', x: 25, y: 21, dir: 'down' } },
+        { x: 1, y: 6, on: 'bump', when: f => f.c10_yoru && !f.c10_boss, text: '（地下は、荷物でいっぱいだ）' },
+        { x: 1, y: 6, on: 'step', warp: { map: 'tika10', x: 9, y: 2, dir: 'down' } },
+        { x: 10, y: 4, sprite: 'boka', on: 'bump', when: f => f.c10_yoru && !f.c10_kai, scene: 'c10_kai' },
+        ...[[10, 3], [11, 3], [10, 4], [11, 4]].map(([x, y]) => ({ x, y, on: 'bump', text: '上は、灯のある部屋だ。いまは、上がる用はない。' })),
+        // 夜：町の人の避難所
+        ...[[3, 2, 'director', 'c10_yo_incho'], [2, 2, 'kidA', 'c10_yo_mina'], [4, 2, 'kidB', 'c10_yo_toto'], [8, 2, 'thief', 'c10_yo_enolas'], [3, 5, 'sui', 'c10_yo_sui'], [4, 5, 'sui', 'c10_yo_sui'], [9, 5, 'prof', 'c10_yo_prof'],
+          [7, 6, 'grignard', 'c10_iku'], [6, 2, 'granny', 'c10_yo_machi'], [1, 3, 'innkeeper', 'c10_inn'], [10, 1, 'otsu', 'c10_yo_otsu']]
+          .map(([x, y, sprite, scene]) => ({ x, y, sprite, on: 'bump', when: f => f.c10_yoru && !f.c10_yugata && !f.c10_boss && !(sprite === 'sui' && f.c10_misaki) && !(sprite === 'otsu' && f.c10_deru) && !(sprite === 'grignard' && f.c10_deru), scene: scene === 'c10_iku' ? f => f.c10_kai ? 'c10_iku' : 'c10_yo_guri' : scene })),
+      ],
+    },
+    tika10: {
+      name: '灯台の地下', ch: 10, bgm: () => 'mirror',
+      grid: ['###########', '#棚棚棚q棚棚棚q<#', '#qqqqqqqqq#', '#qqq秤秤秤qqq#', '#qqqqqqqqq#', '#qqqqqqqqq#', '###########'],
+      onEnter: { flag: 'c10_tika', when: f => f.c10_pier && !f.c10_boss, scene: 'c10_tika' },
+      inspect: { 棚: f => f.c10_otsu ? '灯台守の瓶が並んでいる。' : '棚に、灯台守がためした瓶が 4 本。大きな天びんで、くらべてみよう。' },
+      events: [
+        { x: 9, y: 1, on: 'step', warp: { map: 'todai', x: 2, y: 6, dir: 'right' } },
+        ...[4, 5, 6].flatMap(x => [{ x, y: 3, on: 'bump', jar: true, when: f => f.c10_tika && !f.c10_otsu }, { x, y: 3, on: 'bump', when: f => !(f.c10_tika && !f.c10_otsu), text: '大きな天びんだ。よく磨かれている。' }]),
+        { x: 7, y: 4, sprite: 'prof', on: 'bump', when: f => f.c10_tika && !f.c10_yoru, scene: f => f.c10_otsu ? 'c10_prof2' : 'c10_prof1' },
+        { x: 8, y: 2, sprite: 'keeper', on: 'bump', when: f => f.c10_pier && !f.c10_yoru, scene: f => f.c10_otsu ? 'c10_keeper2' : 'c10_keeper1' },
+        { x: 3, y: 4, sprite: 'otsu', on: 'bump', when: f => f.c10_otsu && !f.c10_yoru, scene: 'c10_otsu2' },
+      ],
+    },
+    // 港の東のはしと、峠のあいだ。左から入って、上へのぼる
+    fumoto: {
+      name: '黒い峠のふもと', ch: 10, out: () => '黒', bgm: f => f.c10_boss ? 'port' : 'sora', sky: f => f.c10_boss ? null : 'aoyoru', ao: f => f.c10_boss ? null : true,
+      grid: ['黒黒黒黒道黒黒', '黒黒枯道道枯黒', '道道道道道枯黒', '黒枯枯道枯枯黒', '黒黒黒黒黒黒黒'],
+      events: [
+        { x: 0, y: 2, on: 'step', warp: { map: 'port', x: 30, y: 13, dir: 'left' } }, { x: 4, y: 0, on: 'step', warp: low10(0) },
+        { x: 2, y: 1, sprite: 'sign', on: 'bump', text: '（木の札）「この先、黒い峠。小屋と、茶屋あり」' },
+      ],
+    },
+    touge1: act10(0, '黒い峠・せまい道', { map: 'fumoto', x: 4, y: 1, dir: 'down' }, low10(1), {
+      onEnter: { flag: 'c10_i1', when: f => f.ch10 && !f.c10_f1, scene: 'c10_i1' }, encounters: { tiles: ['枯'], when: f => f.c10_chaya && !f.c10_umi, enemies: ['c10Susu', 'c10Sumi'] },
+    }),
+    touge2: act10(1, '黒い峠・三つの小屋', high10(0), low10(2), {
+      onEnter: { flag: 'c10_i2', when: f => f.ch10 && !f.c10_f2, scene: 'c10_i2' }, encounters: { tiles: ['枯'], when: f => f.c10_chaya && !f.c10_umi, enemies: ['c10Susu', 'c10Sumi'] },
+    }),
+    touge3: act10(2, '黒い峠・茶屋の前', high10(1), { map: 'chaya', x: 1, y: 5, dir: 'up' }, {
+      onEnter: { flag: 'c10_i3', when: f => f.ch10 && !f.c10_f3, scene: 'c10_i3' }, encounters: { tiles: ['枯'], when: f => f.c10_chaya && !f.c10_umi, enemies: ['c10Susu', 'c10Sumi'] },
+    }),
+    chaya: {
+      name: '峠の茶屋', ch: 10, out: () => '黒', bgm: f => f.c10_boss ? 'port' : 'sora', sky: f => f.c10_boss ? null : 'aoyoru',
+      grid: ['黒黒黒黒黒黒黒黒黒道黒', '黒RRRRRRR道道黒', '黒W間火間机間W道道黒', '黒W間間間間間W道道黒', '黒WWWDWWW道道黒', '黒道道道道道道道道道黒', '黒道黒黒黒黒黒黒黒黒黒'],
+      onEnter: { flag: 'c10_chaya', when: f => f.c10_f3 && !f.c10_boss, scene: 'c10_chaya' },
+      encounters: { tiles: ['道'], when: f => f.c10_f4 && !f.c10_umi, enemies: ['c10Susu', 'c10Sumi', 'c10CO'] },
+      inspect: { 火: { rest: true, lines: ['かまどの火にあたって、少し休んだ。', 'HP が全回復した。（セーブしました）'] }, 机: '湯気の立つ湯のみが、並んでいる。' },
+      events: [
+        { x: 1, y: 6, on: 'step', warp: high10(2) }, { x: 9, y: 0, on: 'step', warp: low10(3) },
+        { x: 6, y: 3, sprite: 'kami10', on: 'bump', scene: f => f.c10_boss ? 'c10_kami_end' : 'c10_kami' },
+        { x: 2, y: 3, sprite: 'tabi', on: 'bump', text: '旅の人「……ああ。生き返る」' },
+        { x: 8, y: 2, sprite: 'otsu', on: 'bump', when: f => f.c10_chaya && !f.c10_ue, text: 'オーツ「僕らは、ここでいいよ。……かまどには、近づかないほうが、いいから」' },
+      ],
+    },
+    saki1: act10(3, '茶屋の先・火をもらう', { map: 'chaya', x: 9, y: 1, dir: 'down' }, low10(4), {
+      onEnter: { flag: 'c10_i4', when: f => f.ch10 && !f.c10_f4, scene: 'c10_i4' }, encounters: { tiles: ['枯'], when: f => f.c10_ue && !f.c10_umi, enemies: ['c10Sumi', 'c10CO'] },
+    }),
+    saki2: act10(4, '茶屋の先・三つのかまど', high10(3), { map: 'ue10', x: 2, y: 4, dir: 'up' }, {
+      onEnter: { flag: 'c10_i5', when: f => f.ch10 && !f.c10_f5, scene: 'c10_i5' }, encounters: { tiles: ['枯'], when: f => f.c10_ue && !f.c10_umi, enemies: ['c10Sumi', 'c10CO'] },
+    }),
+    ue10: {
+      name: '峠の上', ch: 10, out: () => '黒', bgm: f => f.c10_boss ? 'valley' : 'sora', sky: f => f.c10_boss ? null : 'aoyoru', ao: f => f.c10_boss ? null : true,
+      grid: ['黒黒黒黒黒黒黒黒黒黒黒', '黒道道道道道道道道道黒', '黒道道道道道道道道道黒', '黒道道道道道道道道道道', '黒道道道道道道道道道黒', '黒黒道黒黒黒黒黒黒黒黒'],
+      onEnter: { flag: 'c10_ue', when: f => f.c10_f5 && !f.c10_boss, scene: 'c10_ue' },
+      encounters: { tiles: ['道'], when: f => f.c10_graf && !f.c10_umi, enemies: ['c10Sumi', 'c10CO', 'c10OH'] },
+      events: [
+        { x: 2, y: 5, on: 'step', warp: high10(4) }, { x: 10, y: 3, on: 'step', warp: { map: 'misaki10', x: 1, y: 1, dir: 'right' } },
+        { x: 3, y: 1, sprite: 'rojiDaiya', on: 'bump', when: f => f.c10_f5 && !f.c10_uma, scene: f => f.c10_graf ? 'c10_daiya2' : 'c10_daiya1' },
+        { x: 9, y: 3, sprite: 'grafa', on: 'bump', when: f => !f.c10_graf, scene: 'c10_graf' },
+        { x: 9, y: 4, sprite: 'grafa', on: 'bump', when: f => f.c10_graf && !(f.c10_uma && !f.c10_boss), scene: f => f.c10_boss ? 'c10_yu_grafa' : 'c10_graf2' },
+      ],
+    },
+    misaki10: {
+      name: '岬', ch: 10, out: (x, y) => x < 5 && y < 5 ? '黒' : '~', bgm: f => f.c10_boss ? 'valley' : 'sora', sky: f => f.c10_boss ? null : 'aoyoru', ao: f => f.c10_boss ? null : true,
+      grid: ['黒黒黒黒黒....~~', '道道.......~~', '黒.......pp~', '黒.......~~~', '黒黒.....~~~~', '~~~~~~~~~~~'],
+      onEnter: { flag: 'c10_misaki', when: f => f.c10_graf && !f.c10_boss, scene: 'c10_misaki' },
+      encounters: { tiles: ['.'], when: f => f.c10_note && !f.c10_umi, enemies: ['c10OH', 'c10O3', 'c10Aba'] },
+      events: [
+        { x: 0, y: 1, on: 'step', warp: { map: 'ue10', x: 9, y: 3, dir: 'left' } },
+        { x: 8, y: 2, on: 'bump', when: f => !f.c10_kane, text: '（グリニャの船は、まだ来ていない）' },
+        { x: 8, y: 2, on: 'bump', when: f => f.c10_boss, text: '（船は、もう港へ帰った）' },
+        { x: 8, y: 2, on: 'step', when: f => f.c10_umi, warp: { map: 'koori', x: 5, y: 3, dir: 'up' } },
+        { x: 8, y: 2, on: 'step', when: f => !f.c10_umi, scene: 'c10_fune' },
+        { x: 9, y: 2, sprite: 'boat', when: f => f.c10_kane && !f.c10_boss },
+        { x: 4, y: 2, sprite: 'boka', on: 'bump', when: f => f.c10_misaki && !f.c10_note, scene: 'c10_note' },
+        { x: 7, y: 0, sprite: 'otsu', on: 'bump', when: f => f.c10_misaki && !f.c10_umi, scene: f => f.c10_kane ? 'c10_mi_otsu2' : 'c10_mi_otsu' },
+        { x: 2, y: 3, sprite: 'sui', on: 'bump', when: f => f.c10_note && !f.c10_umi, scene: f => f.c10_kane ? 'c10_mi_sui' : 'c10_kane' }, { x: 3, y: 3, sprite: 'sui', on: 'bump', when: f => f.c10_note && !f.c10_umi, scene: f => f.c10_kane ? 'c10_mi_sui' : 'c10_kane' },
+        // 終わったあと
+        { x: 4, y: 3, sprite: 'antimon', on: 'bump', when: f => f.c10_boss, scene: 'c10_sb_end' },
+      ],
+    },
+    koori: {
+      name: '氷のふち', ch: 10, out: () => '~', bgm: f => f.c10_uma ? 'harbor' : 'sora', sky: f => f.c10_uma ? 'dawn' : 'aoyoru', ao: f => f.c10_uma ? null : true,
+      grid: ['~~~凍凍凍凍凍~~~', '~~凍凍凍凍凍凍凍~~', '~~凍凍凍凍凍凍凍~~', '~~~凍凍凍凍凍~~~', '~~~~ppp~~~~', '~~~~~~~~~~~'],
+      encounters: { tiles: ['凍'], when: f => f.c10_ko && !f.c10_f7, enemies: ['c10OH', 'c10O3', 'c10Aba'] },
+      events: [
+        { x: 5, y: 0, on: 'bump', when: f => f.c10_uma, text: '（炎のあった所は、しずかな海に戻っている）' },
+        { x: 5, y: 0, on: 'step', warp: low10(5) },
+        { x: 5, y: 4, on: 'bump', when: f => f.c10_uma, text: '（まだ、話がすんでいない）' },
+        { x: 5, y: 4, on: 'step', warp: { map: 'misaki10', x: 7, y: 2, dir: 'left' } },
+        { x: 6, y: 4, sprite: 'grignard', on: 'bump', when: f => f.c10_umi && !f.c10_yugata, scene: f => f.c10_uma ? 'c10_asa_guri' : 'c10_ko_guri' }, { x: 4, y: 4, sprite: 'boat', when: f => f.c10_umi && !f.c10_yugata },
+        ...[2, 3, 4, 5, 6, 7, 8].map(x => ({ x, y: 1, on: 'step', when: f => !f.c10_ko, scene: 'c10_ko' })),
+        { x: 1, y: 2, sprite: 'silverBoat2', when: f => !f.c10_uma }, { x: 2, y: 2, sprite: 'antimon', on: 'bump', when: f => !f.c10_uma, scene: 'c10_ko_sb' },
+        { x: 4, y: 1, sprite: 'korikko', on: 'bump', text: '（氷の中で、小さな子が眠っている）' }, { x: 8, y: 2, sprite: 'korikko', on: 'bump', text: '（氷の中で、小さな子が眠っている）' },
+        // 朝
+        { x: 5, y: 1, sprite: 'phlogW', on: 'bump', when: f => f.c10_uma, scene: 'c10_mata' },
+        { x: 2, y: 1, sprite: 'shizuku', on: 'bump', when: f => f.c10_uma, text: 'しずくの子「下だ！」' }, { x: 2, y: 2, sprite: 'shizuku', on: 'bump', when: f => f.c10_uma, text: 'しずくの子「下だねえ！」' },
+      ],
+    },
+    umi1: act10(5, '燃える氷の海・うすい氷', { map: 'koori', x: 5, y: 1, dir: 'down' }, low10(6), {
+      onEnter: { flag: 'c10_i6', when: f => f.ch10 && !f.c10_f6, scene: 'c10_i6' },
+    }),
+    umi2: act10(6, '燃える氷の海・青い火の中', high10(5), { map: 'mannaka', x: 6, y: 5, dir: 'up' }, {
+      onEnter: { flag: 'c10_i7', when: f => f.ch10 && !f.c10_f7, scene: 'c10_i7' },
+    }),
+    mannaka: {
+      name: '炎の真ん中', ch: 10, out: () => '炎', bgm: () => null, sky: () => 'ao',
+      grid: ['炎炎炎炎炎炎炎炎炎炎炎炎炎', '炎炎炎炎凪凪凪凪凪炎炎炎炎', '炎炎凪凪凪凪凪凪凪凪凪炎炎', '炎凪凪凪凪凪凪凪凪凪凪凪炎', '炎炎凪凪凪凪凪凪凪凪凪炎炎', '炎炎炎炎凪凪凪凪凪炎炎炎炎', '炎炎炎炎炎炎凪炎炎炎炎炎炎'],
+      onEnter: { flag: 'c10_man', when: f => f.c10_f7, scene: 'c10_man' },
+      blockedText: { 炎: '青い炎の壁だ。熱くて、近づけない。' },
+      events: [
+        { x: 6, y: 6, on: 'bump', when: f => f.c10_katta, text: '（まだ、聞いていないことがある）' },
+        { x: 6, y: 6, on: 'step', warp: high10(6) },
+        { x: 6, y: 2, sprite: f => f.c10_katta ? 'phlogS' : 'phlog', on: 'bump', scene: f => f.c10_katta ? 'c10_kiku' : 'c10_tataka' },
+        { x: 3, y: 4, sprite: 'otsu', on: 'bump', when: f => f.c10_katta, text: 'オーツ「……来たよ。自分で」' },
+        { x: 9, y: 4, sprite: 'sui', on: 'bump', when: f => f.c10_katta, text: 'スイ「わたしたちも、ここにいます」' }, { x: 10, y: 4, sprite: 'sui', on: 'bump', when: f => f.c10_katta, text: 'スイ「わたしたちも、ここにいます」' },
+      ],
+    },
   };
+
+  // ---- 第 10 章：港のようす ----（朝 → 昼 → 夕方 → 夜 → 次の日の夕方。港の外へは、章が終わるまで出ない）
+  {
+    const P = MAPS.port, on = f => f.ch10 && !f.c10_boss, yoru = f => on(f) && f.c10_yoru && !f.c10_yugata, yu = f => on(f) && f.c10_yugata, hiru = f => on(f) && !f.c10_yoru;
+    // 章のあいだの台詞：もとからいる人たち（夜と、次の日の夕方は、いない）
+    const SAY = { kidA: f => f.c10_sui ? 'c10_mina' : 'c10_kids0', kidB: f => f.c10_sui ? 'c10_toto2' : 'c10_kids0', director: 'c10_incho', menthone: 'c10_menthone', methylBoss: 'c10_methyl', granny: 'c10_granny', twins: 'c10_twins', thief: 'c10_enolas', grignard: 'c10_guri', innkeeper: 'c10_inn' };
+    for (const e of P.events) {
+      if (e.sprite && SAY[e.sprite]) {
+        const w = e.when, s = e.scene, me = e.sprite, t = SAY[me];
+        e.when = f => (!w || w(f)) && !yoru(f) && !(yu(f) && me !== 'innkeeper') && !(me === 'grignard' && on(f) && !f.c10_pier);
+        e.scene = f => on(f) ? (typeof t === 'function' ? t(f) : t) : f.c10_boss && me === 'kidA' ? 'c10_mina_end' : f.c10_boss && me === 'kidB' ? 'c10_toto_end' : typeof s === 'function' ? s(f) : s;
+      } else if (e.x === 25 && e.y === 20) { const w = e.when; e.when = f => (!f.ch10 || on(f) && (!f.c10_pier || f.c10_yugata)) && w(f); }
+    }
+    const HOUSE = [[4, 3], [12, 3], [20, 3]];
+    P.events.unshift(
+      { x: 0, y: 5, on: 'step', when: f => yu(f) && f.c10_toto, scene: 'c10_kaeri' }, { x: 0, y: 5, on: 'bump', when: f => yu(f) && !f.c10_toto, text: '（帰る前に、トトと話そう）' },
+      { x: 0, y: 5, on: 'bump', when: f => on(f) && !yu(f), text: '（いまは、港をはなれられない）' }, { x: 0, y: 13, on: 'bump', when: on, text: '（いまは、港をはなれられない）' },
+      ...HOUSE.map(([x, y]) => ({ x, y, on: 'bump', when: yoru, text: '（だれもいない。みんな、灯台へ逃げている）' })),
+      ...HOUSE.slice(0, 2).map(([x, y]) => ({ x, y, on: 'bump', when: yu, text: '（みんな、浜のかまどに集まっている）' })),
+      { x: 4, y: 3, on: 'bump', when: hiru, scene: 'c10_incho' }, { x: 20, y: 3, on: 'bump', when: on, scene: 'c10_inn' },
+      { x: 31, y: 13, on: 'step', when: f => f.c10_deru && !yu(f), warp: { map: 'fumoto', x: 1, y: 2, dir: 'right' } }, { x: 31, y: 13, on: 'bump', when: yu, text: '（峠は、もう越えてきた。いまは、港にいよう）' },
+      // 灯台：港の人に場所を借りてから、あいている
+      { x: 25, y: 20, on: 'step', when: f => f.c10_boss || f.c10_pier && !f.c10_yugata, warp: { map: 'todai', x: 6, y: 6, dir: 'up' } },
+      { x: 23, y: 20, sprite: 'keeper', on: 'bump', when: f => !!f.c10_boss, scene: 'c10_keeper_end' },
+      { x: 19, y: 12, sprite: 'keeper', on: 'bump', when: f => on(f) && !f.c10_pier, scene: 'c10_keeper0' },
+      // 風船屋のスイたち・桟橋の人・海の上のフロギストン
+      ...[9, 10].map(x => ({ x, y: 13, sprite: 'sui', on: 'bump', when: hiru, scene: f => f.c10_otsu ? 'c10_sui3' : f.c10_sui ? 'c10_sui2' : 'c10_sui' })),
+      { x: 6, y: 15, sprite: 'crowdA', on: 'bump', when: hiru, scene: f => f.c10_pier ? 'c10_hito2' : 'c10_hito' },
+      { x: 6, y: 20, sprite: 'phlog', when: hiru },
+      ...[6, 7].flatMap(x => [{ x, y: 17, on: 'step', when: f => hiru(f) && f.c10_sui && !f.c10_pier, scene: 'c10_pier' }, { x, y: 17, on: 'step', when: f => hiru(f) && f.c10_otsu, scene: 'c10_kotaeru' }]),
+      ...[[1, 22], [3, 21], [10, 22], [13, 21], [16, 22], [18, 20], [31, 21], [30, 23]].map(([x, y]) => ({ x, y, sprite: 'aoFire', when: hiru })),
+      // 夜：桟橋が燃えている
+      ...[[6, 17], [7, 17], [6, 18], [7, 18], [6, 16], [7, 16]].map(([x, y]) => ({ x, y, sprite: 'aoFire', on: 'bump', when: yoru, text: '（桟橋が、燃えている）' })),
+      ...[[1, 18], [3, 16], [4, 20], [9, 19], [11, 21], [14, 18], [16, 20], [18, 16], [22, 23], [28, 16], [31, 19], [30, 22], [2, 22], [9, 16]].map(([x, y]) => ({ x, y, sprite: 'aoFire', when: yoru })),
+      { x: 5, y: 13, sprite: 'tempo', on: 'bump', when: yoru, scene: 'c10_yo_tempo' }, { x: 6, y: 13, sprite: 'n2keeper', on: 'bump', when: yoru, scene: 'c10_yo_kura' }, { x: 8, y: 13, sprite: 'toko', on: 'bump', when: yoru, scene: 'c10_yo_toko' },
+      // 次の日の夕方：桟橋の先は、焼け落ちている。浜に、大きなかまど
+      ...[6, 7].map(x => ({ x, y: 17, on: 'bump', when: yu, text: '（桟橋の先は、焼け落ちている）' })),
+      ...[[15, 12, 'kamado10', 'c10_yu_kama'], [14, 12, 'kidB', 'c10_toto'], [14, 10, 'kidA', 'c10_yu_mina'], [16, 10, 'director', 'c10_yu_incho'], [17, 12, 'neru10', 'c10_yu_neru'], [6, 15, 'thief', 'c10_yu_enolas'], [6, 16, 'achiralOpen', 'c10_yu_achiral'],
+        [12, 15, 'grignard', 'c10_yu_guri'], [12, 16, 'shizuku', 'c10_yu_shizu'], [13, 16, 'shizuku', 'c10_yu_shizu'], [19, 10, 'n2keeper', 'c10_yu_kura'], [20, 10, 'n2keeper2', 'c10_yu_kura'], [18, 8, 'rojiDaiya', 'c10_yu_daiya'], [21, 8, 'grafa', 'c10_yu_grafa'], [11, 10, 'granny', 'c10_yu_machi']]
+        .map(([x, y, sprite, scene]) => ({ x, y, sprite, on: 'bump', when: yu, scene: scene === 'c10_toto' ? f => f.c10_toto ? 'c10_toto3' : 'c10_toto' : scene })),
+    );
+    P.bgm = f => yoru(f) ? 'sora' : f.night ? 'night' : 'port';
+    P.sky = f => !on(f) ? null : yu(f) ? 'dusk' : yoru(f) ? 'aoyoru' : f.c10_otsu ? 'aodusk' : 'ao';
+    P.ao = f => on(f) && !yu(f);
+    P.paintKey = f => yu(f) ? 'yu' : '';
+    P.paint = (g, T, f) => { if (!yu(f)) return; g.fillStyle = '#1d4f86'; g.fillRect(6 * T, 17 * T, 2 * T, 2 * T); g.fillStyle = '#2a1d18'; for (const [x, w, h] of [[6.1, 0.3, 0.5], [6.6, 0.25, 0.3], [7.2, 0.3, 0.6], [7.65, 0.25, 0.35]]) g.fillRect(x * T, 17 * T, w * T, h * T); };
+  }
 
   return { MAPS, PLUGS, pillarsLit, goalOf, EXTRACT, CHAIN, SLOPE, RAFT, RAFTS, LAMP };
 })();
