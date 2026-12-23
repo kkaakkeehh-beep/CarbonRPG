@@ -496,47 +496,47 @@ const GameData = (() => {
         { at: 0.25, text: 'カーボ「もう、煙が！ やめてください！」\nブチリチ「やめたら」\nブチリチ「また、六人なの」' },
       ],
     },
-    // ================= 第 9 章 =================（第 9 章の問題ができるまでは、chs の章の問題を借りる）
+    // ================= 第 9 章 =================（道の敵は topics の分野を先に出す。ロジは tag rh、ジアゾは前半 diazo・後半 carb）
     c9Eda: {
-      name: 'ジアゾ酢酸エチル', sprite: 'c9Eda', hp: 54, atk: 12, exp: 22, money: 150, ch: 9, chs: [2, 3, 7, 8],
+      name: 'ジアゾ酢酸エチル', sprite: 'c9Eda', hp: 54, atk: 12, exp: 22, money: 150, ch: 9, topics: ['ジアゾカルボニル'],
       start: 'ここ、少し暑くないですか',
       hit: ['あ、温まってきました', '二人組が、そわそわしています'], miss: ['落ちついて、落ちついて', '急に動くと、あぶないですよ'],
       win: '……涼しい所へ、戻ります',
     },
     c9Benz: {
-      name: 'アジ化ベンゾイル', sprite: 'c9Benz', hp: 56, atk: 12, exp: 22, money: 150, ch: 9, chs: [2, 3, 7, 8],
+      name: 'アジ化ベンゾイル', sprite: 'c9Benz', hp: 56, atk: 12, exp: 22, money: 150, ch: 9, topics: ['アジド'],
       start: 'そっと歩いてくれ。温まるから',
       hit: ['うわ、ゆらすなって', '……いま、手がゆるんだぞ'], miss: ['ほら、足もとを見ろ', 'あわてると、熱くなる'],
       win: '……冷やしてくる',
     },
     c9Ket: {
-      name: 'ケテン', sprite: 'c9Ket', hp: 52, atk: 13, exp: 22, money: 150, ch: 9, chs: [2, 3, 7, 8],
+      name: 'ケテン', sprite: 'c9Ket', hp: 52, atk: 13, exp: 22, money: 150, ch: 9, topics: ['ケテン'],
       start: 'となり、あいてる？ 誰でもいいんだけど',
       hit: ['まっすぐ来たね', 'そこ、弱いんだ'], miss: ['水じゃないなら、待っててよ', 'ほら、くっついちゃうよ'],
       win: '……似た者どうしで、くっついてくる',
     },
     c9Dicl: {
-      name: 'ジクロロカルベン', sprite: 'c9Dicl', hp: 58, atk: 13, exp: 24, money: 160, ch: 9, chs: [2, 3, 7, 8],
+      name: 'ジクロロカルベン', sprite: 'c9Dicl', hp: 58, atk: 13, exp: 24, money: 160, ch: 9, topics: ['カルベン'],
       start: '足りないんだ。……2 つ',
       hit: ['いまの、くれるの？', '……まだ、足りない'], miss: ['その二重結合、いいね', 'ちょっと、割りこませて'],
       win: '……三角に、なれた気がする',
     },
     c9Nitr: {
-      name: 'フェニルニトレン', sprite: 'c9Nitr', hp: 58, atk: 13, exp: 24, money: 160, ch: 9, chs: [2, 3, 7, 8],
+      name: 'フェニルニトレン', sprite: 'c9Nitr', hp: 58, atk: 13, exp: 24, money: 160, ch: 9, topics: ['ニトレン'],
       start: '……どいて。止まれない',
       hit: ['輪が、広がりそうだ', '……あぶない'], miss: ['ほら、もう変わった', '目が、追いつかないでしょ'],
       win: '……七角形に、なっちゃった',
     },
     c9Brom: {
-      name: 'ブロモアミド', sprite: 'c9Brom', hp: 60, atk: 12, exp: 24, money: 160, ch: 9, chs: [2, 3, 7, 8],
+      name: 'ブロモアミド', sprite: 'c9Brom', hp: 60, atk: 12, exp: 24, money: 160, ch: 9, topics: ['転位'],
       start: '塩基は、持ってないだろうな',
       hit: ['臭素が、ぐらついた', '……抜けそうだ'], miss: ['まだまだ、くっついてる', 'その手は、効かないね'],
       win: '……炭素をひとつ、落としてきたよ',
     },
     // 中ボス：ロジ。守りが固く、攻撃は弱い
     roji: {
-      name: 'ロジ', sprite: 'roji', hp: 170, atk: 6, exp: 70, money: 450, ch: 9, chs: [2, 3, 7, 8], tag: 'rh', mid: true,
-      topics: ['カルベノイド', 'シクロプロパン化', 'ジアゾカルボニル', '有機亜鉛'], defText: '守りが固い：こちらのダメージが小さい', stages: [{ def: 0.7 }],
+      name: 'ロジ', sprite: 'roji', hp: 170, atk: 6, exp: 70, money: 450, ch: 9, tag: 'rh', mid: true,
+      defText: '守りが固い：こちらのダメージが小さい', stages: [{ def: 0.7 }],
       start: '閉めるな。それだけだ',
       hit: ['……腕は、いい', 'だが、閉めるな'], miss: ['頭を冷やせ'],
       winLines: ['（ロジの守りが、くずれた）'],
@@ -547,7 +547,7 @@ const GameData = (() => {
     },
     // ボス：ジアゾ。前半は、HP が半分になったら終わる（until）
     diazo: {
-      name: 'ジアゾ', sprite: 'diazo', hp: 260, until: 0.5, atk: 14, exp: 170, money: 0, ch: 9, chs: [2, 3, 7, 8], tag: 'diazo', topics: ['転位', 'ジアゾニウム塩', 'カチオン転位'], boss: true,
+      name: 'ジアゾ', sprite: 'diazo', hp: 260, until: 0.5, atk: 14, exp: 170, money: 0, ch: 9, tag: 'diazo', boss: true,
       start: 'あはは！ いいよ、遊ぼう！',
       hit: ['すごいすごい！', 'わ、びりっときた！'], miss: ['ほら、重いから、うまく動けないんだよ'],
       winLines: ['（ジアゾが、足もとの箱を見る）'],
@@ -556,7 +556,7 @@ const GameData = (() => {
     // 後半：HP のかわりに「ここにいられる時間」。1 問ごとに減り、正解すると少しのびる。カーボは傷つかない。
     // last は、正解するたびに順番に聞ける言葉。時間がなくなるか、ぜんぶ聞けたら、最後の別れへ
     diazo2: {
-      name: 'ジアゾ', sprite: 'diazoC', hp: 50, atk: 0, exp: 0, money: 0, ch: 9, chs: [2, 3, 7, 8], tag: 'carb', topics: ['カルベノイド', 'シクロプロパン化', '求核性', '脱離反応'], boss: true, noSkills: true, quiet: true,
+      name: 'ジアゾ', sprite: 'diazoC', hp: 50, atk: 0, exp: 0, money: 0, ch: 9, tag: 'carb', boss: true, noSkills: true, quiet: true,
       start: '……軽すぎる', hit: [], miss: [], win: '',
       intro: ['（カーボが、ジアゾのとなりに座る）', '何をしても、時間は止まりません。正解すると、少しだけ長く話せます。'],
       step: 10, plus: 4,
