@@ -125,7 +125,6 @@ const Maps = (() => {
     if (!f.c10_misaki) return G('峠を下りて、岬の先へ', ...PASS, ['ue10', 10, 3]);
     const CAPE = [...PASS, ['ue10', 10, 3]];
     if (!f.c10_note) return G('岩かげで手帳を見ている、ボーカと話す', ...CAPE, ['misaki10', 4, 2]);
-    if (!f.c10_kane) return G('岩かげの、スイたちと話す', ...CAPE, ['misaki10', 2, 3]);
     const SHIP = [...CAPE, ['misaki10', 8, 2]];
     if (!f.c10_umi) return G('グリニャの船に乗る', ...SHIP);
     if (!f.c10_f6 || !f.c10_f7) { const i = f.c10_f6 ? 6 : 5; return G(MAPS[here] && MAPS[here].act && MAPS[here].act(f) === i ? GOAL10[i] : '燃える氷の海を、渡る', ...SHIP, ['koori', 5, 0], up10(5), up10(6)); }
@@ -2588,7 +2587,7 @@ const Maps = (() => {
         // 夜：町の人の避難所
         ...[[3, 2, 'director', 'c10_yo_incho'], [2, 2, 'kidA', 'c10_yo_mina'], [4, 2, 'kidB', 'c10_yo_toto'], [8, 2, 'thief', 'c10_yo_enolas'], [3, 5, 'sui', 'c10_yo_sui'], [4, 5, 'sui', 'c10_yo_sui'], [9, 5, 'prof', 'c10_yo_prof'],
           [7, 6, 'grignard', 'c10_iku'], [6, 2, 'granny', 'c10_yo_machi'], [1, 3, 'innkeeper', 'c10_inn'], [10, 1, 'otsu', 'c10_yo_otsu']]
-          .map(([x, y, sprite, scene]) => ({ x, y, sprite, on: 'bump', when: f => f.c10_yoru && !f.c10_yugata && !f.c10_boss && !(sprite === 'sui' && f.c10_misaki) && !(sprite === 'otsu' && f.c10_deru) && !(sprite === 'grignard' && f.c10_deru), scene: scene === 'c10_iku' ? f => f.c10_kai ? 'c10_iku' : 'c10_yo_guri' : scene })),
+          .map(([x, y, sprite, scene]) => ({ x, y, sprite, on: 'bump', when: f => f.c10_yoru && !f.c10_yugata && !f.c10_boss && !(sprite === 'sui' && f.c10_deru) && !(sprite === 'otsu' && f.c10_deru) && !(sprite === 'grignard' && f.c10_deru), scene: scene === 'c10_iku' ? f => f.c10_kai ? 'c10_iku' : 'c10_yo_guri' : scene })),
       ],
     },
     tika10: {
@@ -2660,14 +2659,14 @@ const Maps = (() => {
       encounters: { tiles: ['.'], when: f => f.c10_note && !f.c10_umi, enemies: ['c10OH', 'c10O3', 'c10Aba'] },
       events: [
         { x: 0, y: 1, on: 'step', warp: { map: 'ue10', x: 9, y: 3, dir: 'left' } },
-        { x: 8, y: 2, on: 'bump', when: f => !f.c10_kane, text: '（グリニャの船は、まだ来ていない）' },
+        { x: 8, y: 2, on: 'bump', when: f => !f.c10_note, text: '（グリニャの船は、まだ来ていない）' },
         { x: 8, y: 2, on: 'bump', when: f => f.c10_boss, text: '（船は、もう港へ帰った）' },
         { x: 8, y: 2, on: 'step', when: f => f.c10_umi, warp: { map: 'koori', x: 5, y: 3, dir: 'up' } },
         { x: 8, y: 2, on: 'step', when: f => !f.c10_umi, scene: 'c10_fune' },
-        { x: 9, y: 2, sprite: 'boat', when: f => f.c10_kane && !f.c10_boss },
+        { x: 9, y: 2, sprite: 'boat', when: f => f.c10_note && !f.c10_boss },
         { x: 4, y: 2, sprite: 'boka', on: 'bump', when: f => f.c10_misaki && !f.c10_note, scene: 'c10_note' },
-        { x: 7, y: 0, sprite: 'otsu', on: 'bump', when: f => f.c10_misaki && !f.c10_umi, scene: f => f.c10_kane ? 'c10_mi_otsu2' : 'c10_mi_otsu' },
-        { x: 2, y: 3, sprite: 'sui', on: 'bump', when: f => f.c10_note && !f.c10_umi, scene: f => f.c10_kane ? 'c10_mi_sui' : 'c10_kane' }, { x: 3, y: 3, sprite: 'sui', on: 'bump', when: f => f.c10_note && !f.c10_umi, scene: f => f.c10_kane ? 'c10_mi_sui' : 'c10_kane' },
+        { x: 7, y: 0, sprite: 'otsu', on: 'bump', when: f => f.c10_misaki && !f.c10_umi, scene: f => f.c10_note ? 'c10_mi_otsu2' : 'c10_mi_otsu' },
+        { x: 2, y: 3, sprite: 'sui', on: 'bump', when: f => f.c10_misaki && !f.c10_umi, scene: 'c10_mi_sui' }, { x: 3, y: 3, sprite: 'sui', on: 'bump', when: f => f.c10_misaki && !f.c10_umi, scene: 'c10_mi_sui' },
         // 終わったあと
         { x: 4, y: 3, sprite: 'antimon', on: 'bump', when: f => f.c10_boss, scene: 'c10_sb_end' },
       ],
@@ -2754,6 +2753,7 @@ const Maps = (() => {
     P.bgm = f => yoru(f) ? 'sora' : f.night ? 'night' : 'port';
     P.sky = f => !on(f) ? null : yu(f) ? 'dusk' : yoru(f) ? 'aoyoru' : f.c10_otsu ? 'aodusk' : 'ao';
     P.ao = f => on(f) && !yu(f);
+    P.snow = yu;
     P.paintKey = f => yu(f) ? 'yu' : '';
     P.paint = (g, T, f) => { if (!yu(f)) return; g.fillStyle = '#1d4f86'; g.fillRect(6 * T, 17 * T, 2 * T, 2 * T); g.fillStyle = '#2a1d18'; for (const [x, w, h] of [[6.1, 0.3, 0.5], [6.6, 0.25, 0.3], [7.2, 0.3, 0.6], [7.65, 0.25, 0.35]]) g.fillRect(x * T, 17 * T, w * T, h * T); };
   }

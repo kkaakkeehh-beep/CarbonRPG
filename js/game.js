@@ -2056,6 +2056,13 @@
     }
     ctx.drawImage(outCache.cv, Math.round((outCache.x0 - camX) * TILE), Math.round((outCache.y0 - camY) * TILE));
   }
+  // 第 10 章の最後の夕方だけ、雪がちらちら降る
+  function drawSnow() {
+    if (!resolve(map().snow, S.flags)) return;
+    const t = reduceMotion ? 0 : performance.now() / 1000, W = cv.width, H = cv.height;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 34; i++) { const r = i % 3 ? 2 : 3; ctx.fillRect(Math.round((i * 97.3 + Math.sin(t * 0.8 + i) * 10) % W), Math.round((i * 61.7 + t * (16 + i % 5 * 5)) % H), r, r); }
+  }
   function drawAo() {
     if (!resolve(map().ao, S.flags)) return;
     const t = reduceMotion ? 0 : performance.now(), q = ctx.createLinearGradient(0, 0, 0, 120), a = 0.4 + 0.05 * Math.sin(t / 260) + 0.03 * Math.sin(t / 97);
@@ -2263,6 +2270,7 @@
     const sky = skyOf();
     if (sky) { ctx.fillStyle = SKY[sky]; ctx.fillRect(0, 0, cv.width, cv.height); }
     drawAo();
+    drawSnow();
     if (raftOn()) drawRaft(camX, camY);
     if (S.map === LAMP.map) drawLamp(camX, camY);
     drawV8(camX, camY);

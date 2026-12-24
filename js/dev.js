@@ -26,7 +26,7 @@ const DevStart = {
     9: ['ch9', 'c9_ko', 'c9_ageta', 'c9_go', 'c9_iri', 'c9_hakari', 'c9_tate', 'c9_nobo', 'c9_okuri', 'c9_kaze', 'c9_a1', 'c9_dia', 'c9_sen', 'c9_yu', 'c9_yak', 'c9_yoru', 'c9_roji', 'c9_shime', 'c9_kie', 'c9_te', 'c9_b1',
       'c9_b2', 'c9_ake', 'c9_itta', 'c9_tei', 'c9_lv', 'c9_atsu', 'c9_a2', 'c9_imi', 'c9_a3in', 'c9_a3', 'c9_happa', 'c9_karui', 'c9_sayo', 'c9_kabe', 'c9_deta', 'c9_flo', 'c9_kuru', 'c9_kaeri', 'c9_moto', 'c9_kura', 'c9_boss', 'clear9'],
     10: ['ch10', 'c10_kita', 'c10_sui', 'c10_pier', 'c10_tika', 'c10_jar', 'c10_otsu', 'c10_shoko', 'c10_yoru', 'c10_nige', 'c10_kai', 'c10_deru', 'c10_i1', 'c10_f1', 'c10_i2', 'c10_f2', 'c10_i3', 'c10_f3', 'c10_chaya', 'c10_i4', 'c10_f4',
-      'c10_i5', 'c10_f5', 'c10_ue', 'c10_graf', 'c10_misaki', 'c10_note', 'c10_kane', 'c10_umi', 'c10_ko', 'c10_i6', 'c10_f6', 'c10_i7', 'c10_f7', 'c10_man', 'c10_katta', 'c10_uma', 'c10_yugata', 'c10_toto', 'c10_boss', 'clear10'],
+      'c10_i5', 'c10_f5', 'c10_ue', 'c10_graf', 'c10_misaki', 'c10_note', 'c10_umi', 'c10_ko', 'c10_i6', 'c10_f6', 'c10_i7', 'c10_f7', 'c10_man', 'c10_katta', 'c10_uma', 'c10_yugata', 'c10_toto', 'c10_boss', 'clear10'],
   },
   lv: { 1: 3, 2: 5, 3: 7, 4: 10, 5: 11, 6: 12, 7: 13, 8: 14, 9: 15, 10: 16 },
   money: { 1: 430, 2: 1130, 3: 1960, 4: 3310, 5: 3660, 6: 4380, 7: 4900, 8: 5320, 9: 5800, 10: 6900 },
