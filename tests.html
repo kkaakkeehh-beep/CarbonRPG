@@ -104,7 +104,7 @@
       if (!q.explain && !q.anyOk) bad.push(`${q.id}: 解説がない`);
     }
     check(`問題データの形式（${Questions.LIST.length} 問）`, !bad.length, bad.join('\n'));
-    for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9]) for (let d = 1; d <= 4; d++) {
+    for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) for (let d = 1; d <= 4; d++) {
       const n = Questions.pickSet(ch, d).filter(q => !q.special).length;
       check(`第${ch}章・${Questions.DIFFS[d].name}: 20 問以上（${n} 問）`, n >= 20, `${n} 問`);
     }
@@ -209,6 +209,18 @@
     // 「燃えるとは、酸素と結ぶこと」と、掘っている石の正体は、第 10 章の答え
     for (const q of Questions.LIST.filter(q => q.ch === 9)) if (/燃え|燃焼|フロギストン|ダイヤ|酸素と結/.test(JSON.stringify(q))) c9Bad.push(`${q.id}: 第 10 章の答えにふれている`);
     check('第9章: 分野ごとの問題数・選択肢の長さ・伏線', !c9Bad.length, c9Bad.join('\n'));
+    // 第 10 章：安定さと速さ（kin）・酸素と燃焼（burn）・炭素とオゾンの仲間（carbon）。グラファ（いまの難易度と 1 つ下）とフロギストン（いまと 1 つ上）の出題が足りる
+    check('第10章の問題すべてに tag（kin / burn / carbon）', Questions.LIST.filter(q => q.ch === 10).every(q => ['kin', 'burn', 'carbon'].includes(q.tag)), '');
+    const c10Bad = [];
+    for (let d = 1; d <= 4; d++) {
+      const n = (tag, ds) => Questions.LIST.filter(q => q.ch === 10 && q.tag === tag && ds.includes(q.diff)).length;
+      if (n('kin', [d, Math.max(1, d - 1)]) < 8) c10Bad.push(`難易度 ${d} のグラファ: ${n('kin', [d, Math.max(1, d - 1)])} 問`);
+      for (const tag of ['kin', 'burn']) if (n(tag, [d, Math.min(4, d + 1)]) < 8) c10Bad.push(`難易度 ${d} のフロギストン（${tag}）: ${n(tag, [d, Math.min(4, d + 1)])} 問`);
+      for (const k of ['c10Susu', 'c10Sumi', 'c10Aba', 'c10OH', 'c10O3', 'c10CO']) { const w = Questions.LIST.filter(q => q.ch === 10 && [d, Math.max(1, d - 1)].includes(q.diff) && GameData.ENEMIES[k].topics.includes(q.topic)).length; if (w < 2) c10Bad.push(`難易度 ${d} の ${GameData.ENEMIES[k].name}: ${w} 問`); }
+      const qs = Questions.pickSet(10, d), long = qs.filter(q => q.choices[q.a].length > Math.max(...q.choices.filter((_, i) => i !== q.a).map(c => c.length))).length;
+      if (long > qs.length * 0.4) c10Bad.push(`難易度 ${d}: 正解がいちばん長い問題が ${long} 問`);
+    }
+    check('第10章: 分野ごとの問題数・選択肢の長さ', !c10Bad.length, c10Bad.join('\n'));
     const smiBad = [];
     for (const q of Questions.LIST.filter(q => q.smiles)) {
       SmilesDrawer.parse(q.smiles, () => {}, () => smiBad.push(`${q.id}: ${q.smiles}`));
@@ -983,6 +995,7 @@
     // ---- 構造式の E/Z が、SMILES のとおりに描かれる（SmilesDrawer は共役ジエンで描き違えるので、Mol が直している） ----
     // 期待値は RDKit で作った表：[二重結合の原子 a, b, a の隣, b の隣, 'cis'|'trans']。E/Z のある SMILES を足したら表も足す
     const EZ = {
+      "O=C(/C=C/c1ccccc1)c1ccccc1": [[2, 3, 1, 4, "trans"]],
       "C/C(=N\\O)c1ccccc1": [[1, 2, 4, 3, "trans"]],
       "COC(=O)C(=[N+]=[N-])/C=C/c1ccccc1": [[7, 8, 4, 9, "trans"]],
       "c1ccc(cc1)/N=N/c1ccccc1": [[6, 7, 3, 8, "trans"]],
