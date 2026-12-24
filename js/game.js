@@ -2131,7 +2131,7 @@
     return `<div class="menu win log-win jar10">
       <div class="menu-head"><h3>${T('ちがいは、ひとつだけ')}</h3><span><button class="btn small-btn" data-act="jarHelp">${T('決まり')}</button><button class="btn small-btn" data-act="jarClose">${T('とじる')}</button></span></div>
       <div class="log" id="log">
-        <ul class="jar-want">${JAR.want.map(i => `<li class="${J.ok.includes(i) ? 'accent' : 'dim'}">${J.ok.includes(i) ? '✓' : '・'} ${esc(CLAIM(i))}</li>`).join('')}</ul>
+        <ul class="jar-want">${JAR.want.map(i => `<li class="${J.ok.includes(i) ? 'accent' : 'dim'}">${J.ok.includes(i) ? '✓' : '·'} ${esc(CLAIM(i))}</li>`).join('')}</ul>
         <p class="jar-msg">${esc((J.msg || 'ボーカ「あと 2 本作れば、3 つのことが言える。……くらべる瓶を、2 本選ぼう」').split('\n').map(trLine).join('\n'))}</p>
         ${jarDone(J) ? `<div class="center"><button class="btn big" data-act="jarEnd">${T('▶ 答えを、手帳に書く')}</button></div>` : ''}
         <div class="jars">${jarAll(J).map((j, i) => `<button class="jar${J.pick.includes(j) ? ' on' : ''}${i >= JAR.shelf.length ? ' new' : ''}" data-act="jarPick" data-arg="${j}" aria-pressed="${J.pick.includes(j)}"><canvas data-jar="${j}" width="150" height="150" aria-hidden="true"></canvas>
@@ -2145,7 +2145,7 @@
     document.querySelectorAll('canvas[data-jar]').forEach(c => Fire.jar(c.getContext('2d'), c.dataset.jar, 75, 72, 1.75));
     document.querySelectorAll('canvas[data-jarfig]').forEach(c => {
       const g = c.getContext('2d'), i = +c.dataset.jarfig, L = [['0000', '0100'], ['0000', '1100'], ['0100', '0101'], ['0000']][i];
-      L.forEach((j, k) => { const x = L.length === 1 ? 160 : 84 + k * 152; Fire.jar(g, j, x, 84, 2.5); g.font = "bold 24px sans-serif"; g.textAlign = 'center'; g.fillStyle = JAR.up(j) ? '#ffb469' : '#9db3c9'; g.fillText(JAR.up(j) ? tr('重い') : '＝', x, 184); });
+      L.forEach((j, k) => { const x = L.length === 1 ? 160 : 76 + k * 144; Fire.jar(g, j, x, 62, 2); g.font = "bold 24px sans-serif"; g.textAlign = 'center'; g.fillStyle = JAR.up(j) ? '#ffb469' : '#9db3c9'; g.fillText(JAR.up(j) ? tr('重い') : '＝', x, 184); });
     });
   }
   const jarActs = {

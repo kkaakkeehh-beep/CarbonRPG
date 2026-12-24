@@ -221,7 +221,7 @@ const Fire = (() => {
     return ['空'.repeat(W0), row(L.up + OX), ...L.grid.map(r => side(OX) + [...r].map(v => '#HKkFT'.includes(v) ? ro : go).join('') + side(OX)), row(S[0])];
   }
   const start = L => { const i = L.grid.join('').indexOf('S'), W = L.grid[0].length; return [i % W + OX, (i / W | 0) + OY]; };
-  const place = (s, i) => { const x = i % s.W, y = i / s.W | 0, H = s.c.length / s.W, a = x < s.W * .36 ? '左' : x >= s.W * .64 ? '右' : '', b = y < H * .36 ? '上' : y >= H * .64 ? '下' : ''; return a + b || 'まん中'; };
+  const place = (s, i) => { const x = i % s.W, y = i / s.W | 0, H = s.c.length / s.W, a = x < s.W * .36 ? '左' : x >= s.W * .64 ? '右' : '', b = y < H * .36 ? '上' : y >= H * .64 ? '下' : ''; return a && b ? a + b : a || b ? (a || b) + 'のほう' : 'まん中'; };
 
   // ---- 絵つきの「歩き方」：場所ごとに 4 枚。[形, 絵の設定, 説明] ----
   const RULES = {
